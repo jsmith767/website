@@ -72,15 +72,17 @@
   </div>
 
   <h2>What Cairn keeps, and for how long</h2>
-  <p>Everything Cairn keeps lives in one database on a computer at Sahale (for now, Julian's Mac).</p>
+  <p>Everything Cairn keeps is on a server Julian runs, in a database and some folders of files. The database is copied every night, and the last 30 copies are kept, so something you delete from the database can stay in those copies for about a month. Copies made by hand can stay longer. Photos are kept as files and aren't in those copies.</p>
   <table>
     <thead><tr><th>What</th><th>Kept?</th></tr></thead>
     <tbody>
-      <tr><td>Your messages to Cairn</td><td>Not saved. The last few exchanges are held in memory for up to 6 hours so follow-ups make sense ("and Sky too"), then they're gone.</td></tr>
+      <tr><td>Your messages to Cairn</td><td><b>During testing, kept for about 7 days:</b> what you wrote (or said in a voice note), what Cairn did and its reply. <b>This includes diary entries and private to-dos.</b> Julian can read it, to find and fix problems. Claude (Anthropic's AI) helps him build and fix Cairn, so it may see some of it, or some of the list, photos or receipts. Cairn also holds the last few exchanges in memory for up to 6 hours, so follow-ups make sense ("and Sky too").</td></tr>
       <tr><td>Things you ask it to record</td><td>Kept: trips, guests, events, dinner answers, the shopping list, tasks, house facts, diary entries, reminders, alert requests.</td></tr>
+      <tr><td>Photos you send Cairn</td><td><b>All kept on the server,</b> with who sent them and, except for receipts, any caption. Photos added to a to-do or note are filed by circle, or in your own private folder if the to-do is private. Photos Cairn doesn't recognize go in a separate folder, for testing. Julian can open them all; nobody can see them through Cairn yet. They're kept until someone deletes them, so ask Julian if you want one deleted. This doesn't cover photos in group chats, photos sent as files, photos over the hourly message limit, or any that fail to save.</td></tr>
+      <tr><td>Receipts</td><td>Kept: the photo (often as a smaller copy), and what was bought, where, the prices and who sent it. People using the shopping list can see receipts and prices, except on the kitchen iPad. Receipts for other things, like hardware, are kept separately. An AI on the server reads the photos, so they don't go to an outside AI company.</td></tr>
       <tr><td>Voice notes</td><td>Turned into text on Sahale's computer, then the audio is deleted. A voice check-in you share with others is kept for 24 hours so they can hear it, then only the text stays.</td></tr>
       <tr><td>Profiles</td><td>Kept, but only what you tell Cairn about yourself (food needs, daily rhythms, what helps you feel cared for). Anyone at Sahale can see your profile; only you can add to it, change it or delete it. Nobody else can add things to it.</td></tr>
-      <tr><td>Feedback about Cairn</td><td>Kept, when you ask: ideas, problems or a funny moment you want Julian to see, plus a screenshot if you send one. A photo you send Cairn directly is held in memory for half an hour and only saved if it becomes feedback. Screenshots can show other people's messages, so share with care.</td></tr>
+      <tr><td>Feedback about Cairn</td><td>Kept, when you ask: ideas, bugs, upgrades or a funny moment you want Julian to see, plus a screenshot if you send one. If you ask to send the recent chat too ("send this recent chat as a bug"), up to 5 of your last messages from the past 6 hours are kept with it, with Cairn's replies. They're kept longer than 7 days and can include private things. Other people can ask Cairn for the feedback comments, but not the screenshots or chats. Screenshots can show other people's messages, so share with care.</td></tr>
       <tr><td>Who changed what</td><td>A log of changes (for example "Julian added eggs to the list"), so mistakes can be traced. Diary text and private to-dos are left out of it.</td></tr>
       <tr><td>General questions</td><td>Only counted, so Cairn knows when you've used today's few. The questions aren't saved.</td></tr>
       <tr><td>Cost</td><td>A daily total of what Cairn's AI costs, split by person.</td></tr>
@@ -129,7 +131,7 @@
   <h2>Questions, or opting out</h2>
   <p>Talk to Julian. You can ask Cairn to delete any of your diary entries, and Julian can remove everything Cairn holds about you. Nobody needs to use Cairn; everything it does can still happen the old way.</p>
 
-  <footer>Last updated November 2026.</footer>
+  <footer>Last updated November 29, 2026.</footer>
 </main>
 </body>
 </html>
