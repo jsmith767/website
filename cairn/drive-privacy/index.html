@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Cairn Drive Reader: privacy</title>
+<style>
+  :root {
+    --bg: #faf6f0; --card: #ffffff; --ink: #2a2420; --muted: #75695f;
+    --line: #e6ddd2; --accent: #b4452f; --chip: #f2ebe2; --draft: #fff6dc; --draft-line: #e8c96a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #17130f; --card: #221c17; --ink: #f1e9df; --muted: #a8998a;
+            --line: #3a3029; --accent: #e07a5f; --chip: #2e2620; --draft: #2d2614; --draft-line: #7a6424; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 40px 16px 72px; }
+  h1 { font-size: 2.1rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.25rem; margin: 40px 0 10px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 8px; }
+  .status { display: inline-block; font-size: .85rem; background: var(--chip); border: 1px solid var(--line);
+            border-radius: 999px; padding: 3px 12px; margin: 6px 0 0; }
+  a { color: var(--accent); }
+  ul { padding-left: 1.2em; }
+  li { margin: 4px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px 18px; margin: 12px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 8px; border-bottom: 1px solid var(--line); }
+  th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  .ex { color: var(--muted); font-size: .92rem; }
+  .draft { background: var(--draft); border: 1px dashed var(--draft-line); border-radius: 12px; padding: 4px 18px; }
+  .draft-label { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 12px 0 0; }
+  footer { margin-top: 48px; color: var(--muted); font-size: .9rem; }
+  @media (max-width: 560px) {
+    table, tbody, tr, td { display: block; width: 100%; }
+    thead { display: none; }
+    tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
+    td { border: 0; padding: 2px 0; }
+    td:first-child { font-weight: 600; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cairn Drive Reader: privacy</h1>
+  <p class="sub">How Cairn, the Sahale community's helper bot, uses Google Drive.</p>
+  <span class="status">Being set up and tested</span>
+
+  <h2>What it's for</h2>
+  <p>Cairn Drive Reader lets Cairn answer community members' questions about the community's shared Google Drive folder and point them to the right file or folder. Julian runs it for the community. It's meant to be connected only to Cairn's own Google account, so please don't sign in with yours.</p>
+
+  <h2>What it can access</h2>
+  <ul>
+    <li>It asks Google for one permission, <b>read-only access to Drive</b>. It can't change, add, share or delete anything there.</li>
+    <li>Google's permission covers every Drive file Cairn's account can open. <b>Cairn Drive Reader will only copy the community folder</b> and what's inside it.</li>
+    <li>It uses file contents and details such as names, folders, links and dates. It also checks the email address of the account that signs in, and saves Cairn's with the sign-in, to make sure it's the right account.</li>
+  </ul>
+
+  <h2>Where it's kept, and for how long</h2>
+  <ul>
+    <li>The copy and the data used to search it are kept on a server Julian runs, and refreshed from Drive nightly. Files that are deleted or moved out of the folder are removed at the next successful refresh.</li>
+    <li>Google's sign-in key is kept in a private file on that server. It stays there until it's replaced or deleted.</li>
+    <li>The copy and the key aren't separately encrypted by Cairn, so whoever runs the server can open them.</li>
+    <li>During testing, conversations with Cairn, which can include answers from the folder, are logged for about a week so Julian can fix problems. Anything someone asks Cairn to save, such as a note or to-do, is kept separately from the copy. Messages also stay in people's chats.</li>
+  </ul>
+
+  <h2>Who sees it</h2>
+  <ul>
+    <li><b>Community members</b> approved to use Cairn can get answers and links from the folder. Opening a link still depends on Google Drive's own sharing settings.</li>
+    <li><b>WhatsApp or Telegram</b> delivers Cairn's answers, depending on which one someone uses.</li>
+    <li><b>AI:</b> Cairn is designed to answer using an AI model on the server. While it's being built and tested, some text from the folder may also be sent to Anthropic, the company that makes the Claude AI, to build, check and fix Cairn. Anthropic handles it under its own terms. This isn't part of how Cairn is meant to work after testing.</li>
+    <li>Information from Drive isn't sold, used for advertising, or used by us to train AI models.</li>
+  </ul>
+  <p>Cairn Drive Reader's use of information received from Google APIs will follow the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements.</p>
+
+  <h2>Stopping it or deleting the copy</h2>
+  <p>Access can be removed at any time in the connected Google account's <a href="https://myaccount.google.com/connections">third-party connections</a>. Cairn's access to the community folder can also be removed in Drive. Either one stops future copying, but doesn't by itself delete what's already on the server. Ask Julian to delete the copy and the saved sign-in key.</p>
+
+  <h2>Questions</h2>
+  <p>Talk to Julian, or use the support email shown on Google's sign-in screen for Cairn Drive Reader. If how it uses Drive changes, this page will be updated.</p>
+
+  <footer>Last updated November 28, 2026.</footer>
+</main>
+</body>
+</html>
