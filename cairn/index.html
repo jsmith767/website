@@ -48,26 +48,52 @@
 <main>
   <h1>Cairn</h1>
   <p class="sub">A WhatsApp helper for the Sahale community: what it does, what it keeps, and where your words go.</p>
-  <span class="status">Testing with a few people by direct message. Not in the main group.</span>
+  <span class="status">Testing with a few people by direct message, mainly the shopping list. Not in the main group.</span>
 
   <h2>What Cairn is</h2>
-  <p>Cairn is a bot with its own WhatsApp number. You message it the way you'd message a housemate, and it keeps track of the practical stuff of living together, so nobody has to scroll back through the group chat or open another app. It's meant to become a chat front door to the Sahale Almanac.</p>
-  <p>Cairn is an AI. It can misunderstand or get a detail wrong, so it always tells you exactly what it saved, and it's worth a glance.</p>
+  <p>Cairn is a bot with its own WhatsApp number. You message it the way you'd message a housemate, and it keeps track of the practical stuff of living together, so nobody has to scroll back through the group chat or open another app. It's meant to become a chat front door to the Sahale Almanac, but <b>it isn't linked to the Almanac yet</b>.</p>
+  <p><b>Right now we're focused on testing the shopping list,</b> so please start there. A lot of other things are being built too, and they're at different stages. Some work, some are rough, and some aren't ready yet.</p>
+  <p>Cairn is an AI. It can misunderstand or get a detail wrong, so please check what it says it saved.</p>
 
-  <h2>What you can ask it</h2>
+  <h2>How shopping works</h2>
+  <p>There's one shared list. Message Cairn, or use <a href="https://shopping.julian-smith.org">the shopping page</a> (testers log in with their email and get a code).</p>
   <div class="card">
     <ul>
-      <li><b>Comings and goings:</b> who's on the land, trips, guests. <span class="ex">"I'm away Fri to Sun." "Who's here this weekend?"</span></li>
-      <li><b>Calendar and dinner:</b> events, and who's in for community dinner.</li>
-      <li><b>Shopping list:</b> <span class="ex">"Add oat milk." "Got the lemons."</span></li>
-      <li><b>Tasks:</b> shared chores, plus private to-dos only you can see.</li>
-      <li><b>House knowledge:</b> <span class="ex">"Where's the spare propane kept?"</span></li>
+      <li><b>Add things anytime:</b> <span class="ex">"Add oat milk, 2 cartons."</span> Or add them on the page.</li>
+      <li><b>Going shopping?</b> <span class="ex">"I'm going shopping."</span> Anyone who asked for shopping heads-ups gets one, so they can add things in time. To get them, say <span class="ex">"Let me know when someone's going shopping."</span></li>
+      <li><b>In the store:</b> tick things into your cart on the page, so others can see you've got them. They stay on the list for now.</li>
+      <li><b>Afterwards:</b> send Cairn a photo of the receipt, or add it on the page. That takes what you bought off the list and saves the prices. No receipt? <span class="ex">"Got the lemons."</span></li>
+      <li><b>Something just for you?</b> Write "-p" next to it on the receipt before taking the photo, or tell Cairn afterwards: <span class="ex">"The chocolate was mine."</span> You pay for it plus its share of the tax; the kitchen covers the rest. Cairn only keeps track; paying people back isn't set up yet.</li>
+      <li><b>Hardware, fuel or other receipt?</b> Send Cairn the photo, but don't use the page. It's kept apart from the groceries. Please also pass it on to Sky or the appropriate person.</li>
+    </ul>
+  </div>
+
+  <h2>Everything else, and how far along it is</h2>
+  <p>Please expect mistakes in all of these, and don't rely on Cairn alone for anything important.</p>
+  <div class="card">
+    <p><b>Working, but not used much yet</b></p>
+    <ul>
+      <li><b>To-dos:</b> shared ones, which can go under a circle, and private ones that other people can't see in Cairn.</li>
+      <li><b>House notes:</b> <span class="ex">"Where's the spare propane kept?"</span></li>
+      <li><b>Comings and goings:</b> who's on the land, trips and guests, from what people tell Cairn. <span class="ex">"I'm away Fri to Sun."</span> Dates can still go wrong, so please check them.</li>
+      <li><b>Events and community dinner:</b> kept in Cairn only (see the Almanac, below).</li>
+      <li><b>Reminders and heads-ups:</b> <span class="ex">"Remind me at 4 to call the vet." "Give me a heads-up if anyone adds to the shopping list."</span></li>
+      <li><b>Feedback about Cairn:</b> send a screenshot and say <span class="ex">"this needs to be better"</span>, or say <span class="ex">"send this recent chat as a bug"</span> (or "upgrade").</li>
+    </ul>
+    <p><b>Early: built, but hardly tried</b></p>
+    <ul>
+      <li><b>Photos</b> added to to-dos and house notes. They're saved, but Cairn can't show them to you yet.</li>
+      <li><b>How our circles fit together:</b> questions about circles, committees and programs.</li>
+      <li><b>Voice notes:</b> you can send them instead of typing. Cairn may mishear names and details.</li>
       <li><b>A diary and check-ins:</b> private by default; share an entry with certain people, or with everyone as a check-in.</li>
-      <li><b>A profile, if you want one:</b> things you choose to share about yourself, like food needs or when you nap. <span class="ex">"Add to my profile: no peanuts for me."</span></li>
-      <li><b>Reminders:</b> a message at a time you choose. <span class="ex">"Remind me at 4 to call the vet."</span></li>
-      <li><b>Heads-ups (alerts) you ask for:</b> a message when someone else changes something. <span class="ex">"Give me a heads-up if anyone adds to the shopping list."</span></li>
-      <li><b>A few quick general questions a day:</b> short answers, not a replacement for a full AI chat.</li>
-      <li><b>Voice notes</b> work for all of it.</li>
+      <li><b>A profile, if you want one:</b> things you choose to share about yourself. <span class="ex">"Add to my profile: no peanuts for me."</span></li>
+      <li><b>The tool library:</b> where shared tools are and who has them. Nothing has been added yet.</li>
+      <li><b>A few quick general questions a day:</b> there's no web search, so answers may be out of date.</li>
+    </ul>
+    <p><b>Not linked yet: the Almanac</b></p>
+    <ul>
+      <li>Trips, guests, dinners and events you tell Cairn about <b>don't show up in the Almanac</b>, and changes in the Almanac <b>don't reach Cairn</b>. Please keep using the Almanac as usual.</li>
+      <li>Some details were copied from the Almanac by hand in early November. They don't update by themselves, so they may be out of date.</li>
     </ul>
   </div>
 
@@ -82,7 +108,7 @@
       <tr><td>Receipts</td><td>Kept: the photo (often as a smaller copy), and what was bought, where, the prices and who sent it. People using the shopping list can see receipts and prices, except on the kitchen iPad. Receipts for other things, like hardware, are kept separately. An AI on the server reads the photos, so they don't go to an outside AI company.</td></tr>
       <tr><td>Voice notes</td><td>Turned into text on Sahale's computer, then the audio is deleted. A voice check-in you share with others is kept for 24 hours so they can hear it, then only the text stays.</td></tr>
       <tr><td>Profiles</td><td>Kept, but only what you tell Cairn about yourself (food needs, daily rhythms, what helps you feel cared for). Anyone at Sahale can see your profile; only you can add to it, change it or delete it. Nobody else can add things to it.</td></tr>
-      <tr><td>Feedback about Cairn</td><td>Kept, when you ask: ideas, bugs, upgrades or a funny moment you want Julian to see, plus a screenshot if you send one. If you ask to send the recent chat too ("send this recent chat as a bug"), up to 5 of your last messages from the past 6 hours are kept with it, with Cairn's replies. They're kept longer than 7 days and can include private things. Other people can ask Cairn for the feedback comments, but not the screenshots or chats. Screenshots can show other people's messages, so share with care.</td></tr>
+      <tr><td>Feedback about Cairn</td><td>Kept, when you ask: ideas, bugs, upgrades or a funny moment you want Julian to see, plus a screenshot if you send one. If you ask to send the recent chat too ("send this recent chat as a bug"), up to 5 of your last messages from the past 6 hours are kept with it, with Cairn's replies. They're kept longer than 7 days and can include private things. Julian gets a message with the start of each comment. Other people can ask Cairn for the feedback comments, but not the screenshots or chats. Screenshots can show other people's messages, so share with care.</td></tr>
       <tr><td>Who changed what</td><td>A log of changes (for example "Julian added eggs to the list"), so mistakes can be traced. Diary text and private to-dos are left out of it.</td></tr>
       <tr><td>General questions</td><td>Only counted, so Cairn knows when you've used today's few. The questions aren't saved.</td></tr>
       <tr><td>Cost</td><td>A daily total of what Cairn's AI costs, split by person.</td></tr>
@@ -93,39 +119,39 @@
   <h2>Where your words go</h2>
   <ul>
     <li><b>WhatsApp:</b> messages between you and Cairn are end-to-end encrypted on the way, like any WhatsApp chat. They're unlocked on Sahale's computer, where Cairn reads them.</li>
-    <li><b>Anthropic:</b> to understand a message and reply, Cairn sends it to Claude, an AI run by the company Anthropic, along with the records it needs to answer (say, the shopping list) and the last few exchanges. Under Anthropic's terms for this kind of use, they don't train their AI on it. Their <a href="https://www.anthropic.com/legal/privacy">privacy policy</a> has the details, including how long they hold it.</li>
+    <li><b>The AI:</b> messages are read and answered by an AI model on the server, so they don't go to an outside AI company. Cairn used Claude, from the company Anthropic, when testing began in early November. Julian also uses Claude to build and fix Cairn. When he does, parts of the testing log or Cairn's records may be sent to Anthropic, which handles them under its own terms.</li>
+    <li><b>Telegram:</b> if you use Cairn there, messages go through Telegram. Chats with bots aren't end-to-end encrypted, so Telegram can read them. Feedback comments sent to Julian may go through Telegram too.</li>
     <li><b>Never sent anywhere:</b> your voice recordings. They're transcribed on Sahale's computer.</li>
-    <li><b>Web searches:</b> for current-events questions, Cairn may run a web search through Anthropic.</li>
+    <li><b>Web searches:</b> off for now. Quick general questions are answered from what the AI on the server already knows.</li>
   </ul>
 
   <h2>What Cairn won't do</h2>
   <div class="card">
     <ul>
       <li>Read group chats. It only sees messages sent to it directly, plus test groups people opted into, and there only when you start with "Cairn" or @mention it.</li>
-      <li>Message you out of the blue. The only messages it starts are reminders you set, at the time you chose, and alerts you asked for, which end after a few days, come bundled, and stay quiet overnight.</li>
+      <li>Message you out of the blue. The only messages it starts are reminders you set, at the time you chose, and alerts you asked for, which end after a few days, come bundled, and stay quiet overnight. The one exception is for Julian, who gets a message whenever someone else sends feedback about Cairn.</li>
       <li>Keep passwords, door codes, Wi-Fi keys or other secrets, even if asked.</li>
       <li>Show your private diary entries or to-dos to anyone else.</li>
-      <li>Write to the Almanac. That waits until the Almanac's keepers say yes.</li>
+      <li>Read or change the Almanac. They aren't linked yet, and changing anything there waits until the Almanac's keepers say yes.</li>
     </ul>
   </div>
 
   <h2>Honest risks</h2>
   <ul>
     <li><b>WhatsApp's rules:</b> Cairn connects to WhatsApp the way WhatsApp Web does, which WhatsApp doesn't officially allow for bots. The worst case is that Cairn's number gets banned. Your data would be fine, since it's kept at Sahale, not in WhatsApp.</li>
-    <li><b>Mistakes:</b> AI can misread a date or mishear a name in a voice note. Cairn repeats back what it saved so you can catch it.</li>
-    <li><b>Cost:</b> each message costs a cent or a few. A daily spending cap stops the extras, and then Cairn itself, if something runs away.</li>
+    <li><b>Mistakes:</b> AI can misread a date or mishear a name in a voice note. Cairn is meant to repeat back what it saved, so please check it.</li>
+    <li><b>Cost:</b> the AI runs on the server, so there's no charge per message.</li>
   </ul>
 
   <h2>Where it's heading</h2>
   <ul>
-    <li><b>A Sahale server running its own AI,</b> so messages don't go to Anthropic at all, with Claude only as a backup for hard cases.</li>
-    <li><b>The Almanac:</b> calendar events made in Cairn showing up there, once its keepers agree.</li>
+    <li><b>The Almanac:</b> linking the two, once its keepers agree. The first step would be events made in Cairn showing up there.</li>
     <li><b>Maybe our own chat system</b> (Matrix) someday, where Cairn would be a normal, allowed member and everything stays on Sahale's own computer.</li>
   </ul>
 
   <h2>Why</h2>
   <p>A lot of our group chat is logistics: who's around, who has a guest coming, what we need from the store. The chat can be for each other, with a helper holding the details.</p>
-  <p>AI listening in on a community deserves care. So Cairn starts small. It only hears what you send it, keeps as little as it can, and this page says where everything goes. If it ever joins the main group, that's something we decide together.</p>
+  <p>AI listening in on a community deserves care. So Cairn starts small. It only hears what you send it. While we're testing, it keeps extra things, like messages and photos, so problems can be found and fixed. This page says what's kept and where everything goes. If it ever joins the main group, that's something we decide together.</p>
   <p>Longer term, the tools we lean on could live here on the land, on our own computer, under our own rules. Cairn is a first step.</p>
 
   <h2>Questions, or opting out</h2>
