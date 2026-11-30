@@ -51,7 +51,7 @@
   <span class="status">Testing with a few people by direct message, mainly the shopping list. Not in the main group.</span>
 
   <h2>What Cairn is</h2>
-  <p>Cairn is a bot with its own WhatsApp number. You message it the way you'd message a housemate, and it keeps track of the practical stuff of living together, so nobody has to scroll back through the group chat or open another app. It's meant to become a chat front door to the Sahale Almanac, but <b>it isn't linked to the Almanac yet</b>.</p>
+  <p>Cairn is a bot with its own WhatsApp number. You message it the way you'd message a housemate, and it keeps track of the practical stuff of living together, so nobody has to scroll back through the group chat or open another app. It can also look things up in the Sahale Almanac, but <b>it can't change anything there yet</b>.</p>
   <p><b>Right now we're focused on testing the shopping list,</b> so please start there. A lot of other things are being built too, and they're at different stages. Some work, some are rough, and some aren't ready yet.</p>
   <p>Cairn is an AI. It can misunderstand or get a detail wrong, so please check what it says it saved.</p>
 
@@ -75,8 +75,8 @@
     <ul>
       <li><b>To-dos:</b> shared ones, which can go under a circle, and private ones that other people can't see in Cairn.</li>
       <li><b>House notes:</b> <span class="ex">"Where's the spare propane kept?"</span></li>
-      <li><b>Comings and goings:</b> who's on the land, trips and guests, from what people tell Cairn. <span class="ex">"I'm away Fri to Sun."</span> Dates can still go wrong, so please check them.</li>
-      <li><b>Events and community dinner:</b> kept in Cairn only (see the Almanac, below).</li>
+      <li><b>Comings and goings:</b> who's on the land, trips and guests, from the Almanac and from what people tell Cairn (see the Almanac, below). <span class="ex">"I'm away Fri to Sun."</span> Dates can still go wrong, so please check them.</li>
+      <li><b>Events and community dinner:</b> also from both. <span class="ex">"Who's cooking tonight?"</span></li>
       <li><b>Reminders and heads-ups:</b> <span class="ex">"Remind me at 4 to call the vet." "Give me a heads-up if anyone adds to the shopping list."</span></li>
       <li><b>Feedback about Cairn:</b> send a screenshot and say <span class="ex">"this needs to be better"</span>, or say <span class="ex">"send this recent chat as a bug"</span> (or "upgrade").</li>
     </ul>
@@ -90,10 +90,13 @@
       <li><b>The tool library:</b> where shared tools are and who has them. Nothing has been added yet.</li>
       <li><b>A few quick general questions a day:</b> there's no web search, so answers may be out of date.</li>
     </ul>
-    <p><b>Not linked yet: the Almanac</b></p>
+    <p><b>New: looking things up in the Almanac</b></p>
     <ul>
-      <li>Trips, guests, dinners and events you tell Cairn about <b>don't show up in the Almanac</b>, and changes in the Almanac <b>don't reach Cairn</b>. Please keep using the Almanac as usual.</li>
-      <li>Some details were copied from the Almanac by hand in early November. They don't update by themselves, so they may be out of date.</li>
+      <li>In a direct message, ask who's here or away, or about trips, guests, events, or dinner and who's cooking. Cairn tells you <b>both</b> what the Almanac says and anything people have told it: <span class="ex">"According to the Almanac, Wren is here. Wren told me they're away, back Sun Nov 8."</span> If they don't match, it doesn't pick one, so check with the person. It can only name who told it if that was recorded.</li>
+      <li><b>Cairn can't change the Almanac yet.</b> Trips, guests, dinner answers and events you tell Cairn about are saved with Cairn only. Please update the Almanac too.</li>
+      <li>In test groups, Cairn doesn't look at the Almanac. It only uses what people have told it and its older records, so its answers there may be different.</li>
+      <li>Anyone with the Almanac's page can change what it says. So after reading it, Cairn won't make a change or answer a general question until your next message, except when it needs to start over to change something you've told it. Sometimes it will ask you to send something again.</li>
+      <li>Some details were copied from the Almanac by hand in early November. They may be out of date, and Cairn may say it "was told" them.</li>
     </ul>
   </div>
 
@@ -104,6 +107,7 @@
     <tbody>
       <tr><td>Your messages to Cairn</td><td><b>During testing, kept for about 7 days:</b> what you wrote (or said in a voice note), what Cairn did and its reply. <b>This includes diary entries and private to-dos.</b> Julian can read it, to find and fix problems. Claude (Anthropic's AI) helps him build and fix Cairn, so it may see some of it, or some of the list, photos or receipts. Cairn also holds the last few exchanges in memory for up to 6 hours, so follow-ups make sense ("and Sky too").</td></tr>
       <tr><td>Things you ask it to record</td><td>Kept: trips, guests, events, dinner answers, the shopping list, tasks, house facts, diary entries, reminders, alert requests.</td></tr>
+      <tr><td>What Cairn reads in the Almanac</td><td>Cairn doesn't save its own copy of the Almanac. What it reads is only held in memory, and it looks again after a minute. But Almanac details in its replies are kept with your messages: in the 7-day testing log, in memory for up to 6 hours, and with the feedback if someone sends that chat as a report.</td></tr>
       <tr><td>Photos you send Cairn</td><td><b>All kept on the server,</b> with who sent them and, except for receipts, any caption. Photos added to a to-do or note are filed by circle, or in your own private folder if the to-do is private. Photos Cairn doesn't recognize go in a separate folder, for testing. Julian can open them all; nobody can see them through Cairn yet. They're kept until someone deletes them, so ask Julian if you want one deleted. This doesn't cover photos in group chats, photos sent as files, photos over the hourly message limit, or any that fail to save.</td></tr>
       <tr><td>Receipts</td><td>Kept: the photo (often as a smaller copy), and what was bought, where, the prices and who sent it. People using the shopping list can see receipts and prices, except on the kitchen iPad. Receipts for other things, like hardware, are kept separately. An AI on the server reads the photos, so they don't go to an outside AI company.</td></tr>
       <tr><td>Voice notes</td><td>Turned into text on Sahale's computer, then the audio is deleted. A voice check-in you share with others is kept for 24 hours so they can hear it, then only the text stays.</td></tr>
@@ -120,6 +124,7 @@
   <ul>
     <li><b>By default, AI only reads your words on the server.</b> Cairn's own AI runs there. It reads and answers your messages and reads receipt photos, all on the server. Cairn doesn't send them to Anthropic or any other outside AI company.</li>
     <li><b>During testing, Claude may see some of them too.</b> Julian is working with Claude, an AI from the company Anthropic, to build and fix Cairn. Cairn doesn't send Claude anything itself. But when Julian works with Claude, parts of the testing log or Cairn's records may be sent to Anthropic, which handles them under its own terms. That can include messages, the shopping list, photos, receipts, and private things like diary entries and private to-dos.</li>
+    <li><b>The Almanac:</b> it's on an outside service, not Sahale's server. When Cairn looks something up, it asks for the list of people, a night's dinner, or events between certain dates. It doesn't send your message or say who's asking.</li>
     <li><b>WhatsApp:</b> messages between you and Cairn are end-to-end encrypted on the way, like any WhatsApp chat. They're unlocked on Sahale's computer, where Cairn reads them.</li>
     <li><b>Telegram:</b> if you use Cairn there, messages go through Telegram. Chats with bots aren't end-to-end encrypted, so Telegram can read them. Feedback comments sent to Julian may go through Telegram too.</li>
     <li><b>Never sent anywhere:</b> your voice recordings. They're transcribed on Sahale's computer.</li>
@@ -133,7 +138,7 @@
       <li>Message you out of the blue. The only messages it starts are reminders you set, at the time you chose, and alerts you asked for, which end after a few days, come bundled, and stay quiet overnight. The one exception is for Julian, who gets a message whenever someone else sends feedback about Cairn.</li>
       <li>Keep passwords, door codes, Wi-Fi keys or other secrets, even if asked.</li>
       <li>Show your private diary entries or to-dos to anyone else.</li>
-      <li>Read or change the Almanac. They aren't linked yet, and changing anything there waits until the Almanac's keepers say yes.</li>
+      <li>Change the Almanac. For now, it can only look things up there.</li>
     </ul>
   </div>
 
@@ -146,7 +151,7 @@
 
   <h2>Where it's heading</h2>
   <ul>
-    <li><b>The Almanac:</b> linking the two, once its keepers agree. The first step would be events made in Cairn showing up there.</li>
+    <li><b>The Almanac:</b> letting Cairn make a few changes there, like when you're away or who's cooking. That waits until it's been tested on a separate copy and can't overwrite other people's changes.</li>
     <li><b>Maybe our own chat system</b> (Matrix) someday, where Cairn would be a normal, allowed member and everything stays on Sahale's own computer.</li>
   </ul>
 
