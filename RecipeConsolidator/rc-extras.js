@@ -185,7 +185,7 @@ confirmIngredientReview = function () {
             saved.sahale = want;
             saveRecipes();
         }
-        if (want === 'share') showMessage('Shared with Sahale: it joins the Sahale recipes once someone else OKs it', 'success');
+        if (want === 'share') showMessage("Shared with Sahale: it's in everyone's recipes now", 'success');
         sahaleBox.checked = true; // the next new recipe starts shared again
     }
     if (wantsShare) {
@@ -404,7 +404,7 @@ function rcRemapIds(mine, saved) {
 
 // Replace this browser's library with `list` and redraw, without saving it back
 function rcUseLibrary(list) {
-    recipes = list;
+    recipes = typeof rcTidyRecipes === 'function' ? rcTidyRecipes(list) : list;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes)); } catch (e) {}
     const ids = new Set(recipes.map(r => r.id));
     activeRecipeIds = new Set([...activeRecipeIds].filter(id => ids.has(id)));
@@ -568,7 +568,8 @@ function rcSahaleChipClick() {
 
 // ----------------------------
 // Sahale recipes: what people shared. A new recipe is shared unless they
-// untick "Share with Sahale"; someone else OKs it, then anyone can add it.
+// untick "Share with Sahale", and the server puts it in everyone's library at
+// once (Dec 12). This sheet shows them all, and adds back any someone removed.
 // ----------------------------
 
 let rcSahaleRecipes = { ok: [], waiting: [] };
@@ -611,7 +612,7 @@ async function rcOpenSahaleRecipes() {
             mineWaiting.map(w => row(`<div><strong>${rcEscape(w.recipe.name)}</strong></div>`)).join('') + '</ul>';
     }
     html += `<h4>Sahale recipes (${rcSahaleRecipes.ok.length})</h4>`;
-    if (!rcSahaleRecipes.ok.length) html += `<p class="rc-muted">None yet. Recipes you add are shared unless you untick "Share with Sahale"; once someone else OKs one, it shows here for everyone.</p>`;
+    if (!rcSahaleRecipes.ok.length) html += `<p class="rc-muted">None yet. Recipes you add are shared unless you untick "Share with Sahale", and they're in everyone's recipes right away.</p>`;
     else if (!fresh.length) html += `<p class="rc-muted">You have all of them already.</p>`;
     else html += `<ul class="rc-sahale-list">` + fresh.map(r => row(`<div><strong>${rcEscape(r.recipe.name)}</strong> <span class="rc-muted">from ${rcEscape(r.by)}</span><br>${rcSahaleRecipeLine(r)}</div>
             <button class="btn btn-quiet" onclick="rcAddSahaleRecipes([${Number(r.id)}])">Add</button>`)).join('') + '</ul>' +

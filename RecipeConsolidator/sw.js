@@ -1,11 +1,12 @@
 // Recipe Consolidator service worker: lets the installed app open offline.
 // Network first, so a fresh deploy is picked up whenever there is a connection;
 // the cached copy is only used when the network fails.
-const CACHE = 'rc-v9';
+const CACHE = 'rc-v10';
 const APP_SHELL = [
     './',
     'index.html',
     'rc-app.css',
+    'rc-search.js',
     'recipe-consolidator.js',
     'rc-plan.js',
     'rc-trip.js',

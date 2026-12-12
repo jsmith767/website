@@ -627,6 +627,17 @@
             box-shadow: 0 4px 8px rgba(0,0,0,0.1);
             margin-top: 4px;
         }
+        /* Search suggestions: a row of chips under the box, not over the results */
+        .ingredient-dropdown.rc-suggest-row {
+            position: static; flex-wrap: wrap; align-items: center; gap: 6px;
+            border: 0; box-shadow: none; background: transparent; max-height: none; overflow: visible; padding: 2px 0 0;
+        }
+        .rc-suggest-label { font-size: 12px; color: #999; }
+        .rc-suggest-chip {
+            font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+            border: 1px solid #e3d6c8; background: #fffaf4; color: #3a3a3a;
+        }
+        .rc-suggest-chip i { font-size: 11px; color: #d48247; margin-right: 4px; }
         .ingredient-option {
             padding: 10px 15px;
             cursor: pointer;
@@ -1255,7 +1266,7 @@
 
             <label class="rc-share-optin" id="rcSahaleShareRow" hidden>
                 <input type="checkbox" id="rcSahaleShareOnSave" checked>
-                <span><strong>Share with Sahale</strong><small>Once someone else at Sahale OKs it, it's in the Sahale recipes everyone can add. Untick to keep it to yourself.</small></span>
+                <span><strong>Share with Sahale</strong><small>It's in everyone's recipes at Sahale right away. Untick to keep it to yourself.</small></span>
             </label>
 
             <label class="rc-share-optin" id="rcJulianShareRow">
@@ -1332,7 +1343,7 @@
             <div class="rc-filters">
                 <div class="rc-filter-row" style="align-items: center;">
                     <div style="position: relative; flex: 1;">
-                        <i class="fas fa-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #bbb; font-size: 13px; pointer-events: none;"></i>
+                        <i class="fas fa-search" style="position: absolute; left: 12px; top: 21px; transform: translateY(-50%); color: #bbb; font-size: 13px; pointer-events: none;"></i>
                         <input
                             type="text"
                             id="unifiedFilterInput"
@@ -1343,7 +1354,7 @@
                             onblur="onUnifiedFilterBlur()"
                             onkeydown="onUnifiedFilterKeydown(event)"
                             autocomplete="off">
-                        <i class="fas fa-times" id="unifiedFilterClear" onclick="clearUnifiedFilter()" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: #bbb; cursor: pointer; font-size: 13px; display: none;"></i>
+                        <i class="fas fa-times" id="unifiedFilterClear" onclick="clearUnifiedFilter()" style="position: absolute; right: 10px; top: 21px; transform: translateY(-50%); color: #bbb; cursor: pointer; font-size: 13px; display: none;"></i>
                         <div id="unifiedFilterDropdown" class="ingredient-dropdown" style="display: none;"></div>
                     </div>
                     <div id="tagLogicToggle" style="display: none; flex-shrink: 0; display: flex; gap: 4px;">
@@ -1583,11 +1594,12 @@
         </div>
     </div>
 
-    <script src="recipe-consolidator.js?v=20261124b"></script>
-    <script src="rc-plan.js?v=20261124b"></script>
-    <script src="rc-trip.js?v=20261124b"></script>
-    <script src="rc-extras.js?v=20261124b"></script>
-    <script src="rc-filters.js?v=20261124b"></script>
+    <script src="rc-search.js?v=20261212"></script>
+    <script src="recipe-consolidator.js?v=20261212"></script>
+    <script src="rc-plan.js?v=20261212"></script>
+    <script src="rc-trip.js?v=20261212"></script>
+    <script src="rc-extras.js?v=20261212"></script>
+    <script src="rc-filters.js?v=20261212"></script>
 </body>
 </html>
 

@@ -446,6 +446,11 @@ function loadRecipes() {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
             recipes = JSON.parse(saved);
+            // Older names kept leftovers like "sweet potatoes )" or "Tbsp tomato paste" (rc-search.js)
+            if (typeof rcTidyRecipes === 'function') {
+                const tidy = rcTidyRecipes(recipes);
+                if (tidy !== recipes) { recipes = tidy; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes)); } catch (e) {} }
+            }
             
             // Load active recipe IDs
             const savedActive = localStorage.getItem('recipeConsolidator_activeRecipes');
@@ -1687,7 +1692,8 @@ function parseRecipe(recipeText) {
     const ingredients = [];
     
     for (const line of lines) {
-        const parsed = parseIngredientLine(line);
+        let parsed = parseIngredientLine(line);
+        if (parsed && typeof rcTidyIngredient === 'function') parsed = rcTidyIngredient(parsed);
         if (parsed && parsed.ingredient) {
             ingredients.push(parsed);
         }
@@ -2660,8 +2666,13 @@ function updateRecipeList() {
         });
     }
     
-    // Filter by selected ingredients
-    if (selectedIngredients.size > 0) {
+    // Filter by selected ingredients: the same clean names as the Ingredient filter (rc-filters.js)
+    if (selectedIngredients.size > 0 && typeof rcRecipeIngredientKeys === 'function') {
+        sortedRecipes = sortedRecipes.filter(recipe => {
+            const keys = [...rcRecipeIngredientKeys(recipe)];
+            return [...selectedIngredients].every(s => keys.some(k => rcIngMatches(k, s)));
+        });
+    } else if (selectedIngredients.size > 0) {
         sortedRecipes = sortedRecipes.filter(recipe => {
             const recipeIngredients = recipe.ingredients.map(ing => 
                 normalizeIngredientName(ing.ingredient).toLowerCase()
@@ -2677,7 +2688,10 @@ function updateRecipeList() {
     }
     
     // Generic search filter
-    if (recipeSearchQuery) {
+    if (recipeSearchQuery && typeof rcSearchRecipes === 'function') {
+        // Every word, any order, plurals and accents ignored, name matches first (rc-search.js)
+        sortedRecipes = rcSearchRecipes(sortedRecipes, recipeSearchQuery, typeof rcFilterIngredientName === 'function' ? rcFilterIngredientName : null);
+    } else if (recipeSearchQuery) {
         const q = recipeSearchQuery.toLowerCase();
         sortedRecipes = sortedRecipes.filter(recipe => {
             if ((recipe.name || '').toLowerCase().includes(q)) return true;
@@ -6547,41 +6561,33 @@ function renderUnifiedDropdown(query) {
 
     const allIngredients = getAllIngredients();
 
-    const matchingTags = Array.from(allTags).filter(t =>
-        !selectedTagFilters.has(t) && (q === '' || t.toLowerCase().includes(q))
-    ).sort().slice(0, 8);
+    // Suggestions sit in a row under the box, so the results stay in view while typing.
+    // Ingredients are offered once each, by the same clean names the Ingredient filter uses.
+    const canon = typeof rcFilterIngredientName === 'function' ? rcFilterIngredientName : null;
+    const words = q.split(/\s+/).filter(Boolean);
+    const matchingTags = q === '' ? [] : Array.from(allTags).filter(t =>
+        !selectedTagFilters.has(t) && words.every(w => t.toLowerCase().includes(w))
+    ).sort().slice(0, 3);
 
-    const matchingIngredients = allIngredients.filter(i =>
-        !selectedIngredients.has(i) && q !== '' && i.toLowerCase().includes(q)
-    ).slice(0, 6);
+    const matchingIngredients = typeof rcSuggestIngredients === 'function' && canon
+        ? rcSuggestIngredients(recipes, q, canon, { limit: 4, skip: selectedIngredients })
+        : allIngredients.filter(i => !selectedIngredients.has(i) && q !== '' && i.toLowerCase().includes(q)).slice(0, 4);
 
     if (matchingTags.length === 0 && matchingIngredients.length === 0) {
         dd.style.display = 'none';
         return;
     }
 
-    let html = '';
+    const chip = (icon, label, call) =>
+        `<button type="button" class="rc-suggest-chip" onmousedown="event.preventDefault(); ${call}"><i class="fas ${icon}"></i> ${escapeHtml(label)}</button>`;
+    const js = (s) => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    let html = '<span class="rc-suggest-label">Filter by</span>';
+    html += matchingTags.map(tag => chip('fa-tag', tag, `addTagFilterFromSearch('${js(tag)}')`)).join('');
+    html += matchingIngredients.map(ing => chip('fa-carrot', ing, `addIngredientFilterFromSearch('${js(ing)}')`)).join('');
 
-    if (matchingTags.length > 0) {
-        html += `<div style="padding: 6px 12px 4px; font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.5px;">Tags</div>`;
-        html += matchingTags.map(tag =>
-            `<div class="ingredient-option" onmousedown="addTagFilterFromSearch('${tag.replace(/'/g, "\\'")}')">
-                <i class="fas fa-tag" style="margin-right: 8px; color: #d48247; font-size: 11px;"></i>${escapeHtml(tag)}
-            </div>`
-        ).join('');
-    }
-
-    if (matchingIngredients.length > 0) {
-        html += `<div style="padding: 6px 12px 4px; font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.5px;">Ingredients</div>`;
-        html += matchingIngredients.map(ing =>
-            `<div class="ingredient-option" onmousedown="addIngredientFilterFromSearch('${ing.replace(/'/g, "\\'")}')">
-                <i class="fas fa-carrot" style="margin-right: 8px; color: #6a6a6a; font-size: 11px;"></i>${escapeHtml(ing)}
-            </div>`
-        ).join('');
-    }
-
+    dd.classList.add('rc-suggest-row');
     dd.innerHTML = html;
-    dd.style.display = 'block';
+    dd.style.display = 'flex';
 }
 
 function addTagFilterFromSearch(tag) {
