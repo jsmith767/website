@@ -673,3 +673,50 @@ function rcSendToSahale() {
     const url = RC_SAHALE_LIST + '?add=' + encodeURIComponent(JSON.stringify({ from: 'Recipe Consolidator', items }));
     window.open(url, '_blank', 'noopener');
 }
+
+// --- A recipe sent from another page (the browser extension or bookmarklet, send.html) ---
+// It comes after "#add=" in the address (base64url JSON), which no server sees.
+// Only fills in the Add Recipe form: nothing is saved until the person taps Add Recipe.
+function rcSentRecipe(hash) {
+    if (!hash.startsWith('#add=')) return null;
+    try {
+        const b64 = hash.slice(5).replace(/-/g, '+').replace(/_/g, '/');
+        const bin = atob(b64 + '==='.slice((b64.length + 3) % 4));
+        const r = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+        const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+        const url = str(r.url, 2000);
+        return {
+            name: str(r.name, 200),
+            ingredients: (Array.isArray(r.ingredients) ? r.ingredients : []).filter((s) => typeof s === 'string').slice(0, 80).map((s) => s.slice(0, 300)),
+            instructions: str(r.instructions, 6000),
+            about: str(r.about, 1000),
+            servings: str(r.servings, 40),
+            site: str(r.site, 120),
+            url: /^https?:\/\//i.test(url) ? url : '',
+        };
+    } catch (e) {
+        return { error: true };
+    }
+}
+
+function rcTakeSentRecipe() {
+    const r = rcSentRecipe(location.hash);
+    if (!r) return;
+    history.replaceState(null, '', location.pathname + location.search + '#recipes');
+    setActiveTab('recipes', { fromHash: true });
+    if (r.error || !r.ingredients.length) { showMessage('That recipe link couldn’t be read. Try sending it again.', 'error'); return; }
+    if (document.getElementById('editingRecipeId').value) cancelRecipeEdit();
+    const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+    set('recipeName', r.name);
+    set('recipeServings', (/\d+(\s*[-–]\s*\d+)?/.exec(r.servings) || [''])[0]);
+    set('recipeInput', r.ingredients.join('\n'));
+    set('recipeAbout', r.about);
+    set('recipeInstructions', r.instructions);
+    set('recipeSourceUrl', r.url);
+    if (r.url) { set('recipeSourceType', 'website'); set('recipeSourceTitle', r.site); }
+    openAddRecipe();
+    showMessage(`From ${r.site || 'the web'}: check the recipe, then tap Add Recipe.`, 'success');
+}
+
+document.addEventListener('DOMContentLoaded', () => setTimeout(rcTakeSentRecipe, 0));
+window.addEventListener('hashchange', rcTakeSentRecipe);

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Send recipes to the Recipe Consolidator</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  body { font: 17px/1.55 system-ui, -apple-system, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #2a2a2a; background: #fbfaf7; }
+  h1 { font-size: 1.6rem; margin-bottom: .2rem; }
+  h2 { font-size: 1.15rem; margin-top: 2rem; }
+  .dim { color: #6a6a6a; }
+  .button { display: inline-block; padding: .55rem 1rem; border-radius: 8px; background: #5b4636; color: #fff; text-decoration: none; font-weight: 600; cursor: grab; }
+  button { font: inherit; padding: .45rem .9rem; border-radius: 8px; border: 1px solid #b9ab98; background: #fff; cursor: pointer; }
+  textarea { width: 100%; height: 6rem; font: 12px/1.4 ui-monospace, monospace; }
+  li { margin: .3rem 0; }
+  code { background: #f1ece3; padding: 0 .3rem; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>Send recipes to the Recipe Consolidator</h1>
+<p class="dim">On a recipe web page, one click opens the <a href="./">Recipe Consolidator</a> with that recipe’s name, ingredients, steps and link filled in. You check it and tap <b>Add Recipe</b>; nothing is saved before that.</p>
+<p class="dim">It reads the recipe information most recipe sites include for search engines. On a page without it, select the ingredient list first. The recipe goes into the Consolidator’s address after the <code>#</code>, which browsers never send to a server.</p>
+
+<h2>On a computer: the button</h2>
+<p>Drag this to your bookmarks bar, then click it on any recipe page:</p>
+<p><a class="button" id="bookmarklet" href="#" onclick="alert('Drag this to your bookmarks bar, then click it on a recipe page.'); return false;">Send to Recipes</a></p>
+
+<h2>On a computer: the browser extension</h2>
+<p>An extension does the same from the toolbar, and works on sites that block bookmark buttons.</p>
+<ol>
+  <li>Download <a href="extension.zip" download>extension.zip</a> and unzip it.</li>
+  <li><b>Chrome, Edge or Brave:</b> open <code>chrome://extensions</code>, turn on <b>Developer mode</b>, click <b>Load unpacked</b> and pick the unzipped folder.</li>
+  <li><b>Firefox:</b> open <code>about:debugging#/runtime/this-firefox</code>, click <b>Load Temporary Add-on</b> and pick <code>manifest.json</code> in the folder. Firefox forgets it when it restarts; a permanent one needs Mozilla to sign it.</li>
+  <li>Pin it, then click it on a recipe page.</li>
+</ol>
+<p class="dim">It can only read a page when you click its button on that page.</p>
+
+<h2>On an iPhone or iPad</h2>
+<ol>
+  <li>Copy the code below.</li>
+  <li>In Safari, bookmark any page (Share › Add Bookmark), name it <b>Send to Recipes</b> and save.</li>
+  <li>Open Bookmarks, tap <b>Edit</b>, tap the new bookmark, and paste the code in place of its address.</li>
+  <li>On a recipe page, open Bookmarks and tap <b>Send to Recipes</b>.</li>
+</ol>
+<p><textarea id="code" readonly aria-label="Bookmark code"></textarea></p>
+<p><button id="copy">Copy the code</button> <span id="copied" class="dim" role="status"></span></p>
+
+<script>
+  // The bookmark is the same code as the extension (extension/rc-grab.js), so there's one copy to keep right
+  fetch('extension/rc-grab.js', { cache: 'no-store' }).then((r) => r.text()).then((src) => {
+    const body = src.replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '').replace(/\n\s*\n+/g, '\n')
+    const here = new URL('./', location.href).href
+    const code = `javascript:(function(){${body}\nvar r=rcGrabRecipe();if(r.error){alert(r.error);return}window.open(rcSendLink(r,${JSON.stringify(here)}),'_blank')})()`
+    const link = 'javascript:' + encodeURIComponent(code.slice('javascript:'.length))
+    document.getElementById('bookmarklet').href = link
+    document.getElementById('bookmarklet').onclick = (e) => { e.preventDefault(); alert('Drag this to your bookmarks bar, then click it on a recipe page.') }
+    document.getElementById('code').value = link
+  })
+  document.getElementById('copy').onclick = async () => {
+    const t = document.getElementById('code')
+    try { await navigator.clipboard.writeText(t.value) } catch { t.select(); document.execCommand('copy') }
+    document.getElementById('copied').textContent = 'Copied.'
+  }
+</script>
+</body>
+</html>

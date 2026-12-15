@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Send to Recipe Consolidator",
+  "version": "1.0",
+  "description": "One click on a recipe page opens the Recipe Consolidator with that recipe ready to add.",
+  "permissions": ["activeTab", "scripting"],
+  "action": { "default_title": "Send this recipe to the Recipe Consolidator", "default_icon": { "192": "icon-192.png" } },
+  "icons": { "192": "icon-192.png" },
+  "background": { "service_worker": "background.js", "scripts": ["rc-grab.js", "background.js"] },
+  "browser_specific_settings": { "gecko": { "id": "recipe-consolidator-send@julian-smith.org", "strict_min_version": "121.0" } }
+}
