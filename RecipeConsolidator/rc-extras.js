@@ -796,6 +796,15 @@ function rcSentRecipe(hash) {
 }
 
 function rcTakeSentRecipe() {
+    // The iPhone shortcut sends why it couldn't read a page as #sendError=<message>
+    if (location.hash.startsWith('#sendError=')) {
+        let why = '';
+        try { why = decodeURIComponent(location.hash.slice(11)).slice(0, 200); } catch (e) {}
+        history.replaceState(null, '', location.pathname + location.search + '#recipes');
+        setActiveTab('recipes', { fromHash: true });
+        showMessage(why || 'That page couldn’t be read.', 'error'); // showMessage sets text, not HTML
+        return;
+    }
     const r = rcSentRecipe(location.hash);
     if (!r) return;
     history.replaceState(null, '', location.pathname + location.search + '#recipes');
