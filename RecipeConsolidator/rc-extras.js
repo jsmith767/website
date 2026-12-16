@@ -162,49 +162,94 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ----------------------------
-// "Share with Sahale" when saving a recipe (one box for everyone, ticked by
-// default; Julian, Dec 15). Signed in: shared at once. Not signed in: the
-// recipe is marked to share and saved here, and they're offered the sign-in;
-// once this device signs in and syncs, the server shares it.
+// "Share with the Recipe Consolidator" when saving a recipe (Julian, Dec 15).
+// Ticked by default. Signed in (Sahale people): shared with everyone at once.
+// Not signed in: the recipe is emailed to Julian, with a link that opens it
+// ready to add, and shows for everyone once he's added it. Signing in is
+// offered as a link under the box, never as a popup.
 // ----------------------------
-
-let rcSignInOffered = false; // "Not now" means not again on this visit
 
 const rcBaseConfirmReview = confirmIngredientReview;
 confirmIngredientReview = function () {
-    const sahaleBox = document.getElementById('rcSahaleShareOnSave');
-    const signedIn = typeof rcSahale !== 'undefined' && rcSahale.state === 'in';
-    // Read now: saving an edit resets the form (and this box) before we get it back
-    const shareWanted = !!(sahaleBox && sahaleBox.checked);
+    const box = document.getElementById('rcSahaleShareOnSave');
+    const shareWanted = !!(box && box.checked); // read now: saving resets the form
     const pending = pendingRecipeForReview;
     const editId = pending && pending.id;
     const countBefore = recipes.length;
     const result = rcBaseConfirmReview.apply(this, arguments);
     const saved = editId ? rcRecipeById(editId) : (recipes.length > countBefore ? recipes[recipes.length - 1] : null);
-    if (saved && sahaleBox) {
-        const want = shareWanted ? 'share' : 'private';
-        if (saved.sahale !== want) {
-            saved.sahale = want;
-            saveRecipes();
+    if (saved && box) {
+        if (!shareWanted) {
+            if (saved.sahale === 'share' || !saved.sahale) { saved.sahale = 'private'; saveRecipes(); }
+        } else if (saved.sahale !== 'share' && saved.sahale !== 'sent' && saved.sahale !== 'from-sahale') {
+            rcShareRecipe(saved);
         }
-        if (want === 'share' && signedIn) showMessage("Shared with Sahale: it's in everyone's recipes now", 'success');
-        else if (want === 'share' && !rcSignInOffered) setTimeout(rcOfferSignIn, 350);
     }
-    if (sahaleBox) sahaleBox.checked = true; // the next new recipe starts shared again
+    if (box) box.checked = true; // the next new recipe starts shared again
     return result;
 };
 
-function rcOfferSignIn() {
-    rcSignInOffered = true;
-    const notListed = typeof rcSahale !== 'undefined' && rcSahale.state === 'not-listed';
-    rcOpenPicker('Share with Sahale', notListed
-        ? `<p>Saved on this device. You're signed in, but your email isn't on Sahale's list yet, so it can't be shared. Ask Julian to add it.</p>
-           <div class="rc-sheet-actions"><button class="btn" onclick="rcClosePicker()">OK</button></div>`
-        : `<p>Saved on this device. To share it with everyone at Sahale, sign in with your Sahale email. It's once per device, and anything you've marked to share goes when you're in.</p>
-           <div class="rc-sheet-actions">
-               <button class="btn btn-secondary" onclick="rcClosePicker()">Not now</button>
-               <button class="btn" onclick="location.href = RC_SAHALE_API + '/signin?to=' + encodeURIComponent(location.href)"><i class="fas fa-sign-in-alt"></i> Sign in</button>
-           </div>`);
+// Shares one of your recipes: at once if signed in, otherwise by email to Julian
+function rcShareRecipe(recipe) {
+    if (typeof rcSahale !== 'undefined' && rcSahale.state === 'in') {
+        recipe.sahale = 'share';
+        saveRecipes();
+        showMessage('Saved and shared.', 'success');
+        return;
+    }
+    recipe.sahale = 'sent'; // emailed: not shared again if this device signs in later
+    saveRecipes();
+    rcEmailRecipe(recipe).then(
+        () => showMessage("Saved. It'll show for everyone once it's checked.", 'success'),
+        () => { recipe.sahale = undefined; saveRecipes(); showMessage("Saved, but sharing didn't go through. Try Share on it again later.", 'error'); }
+    );
+}
+
+// A link that opens the Consolidator with this recipe filled in (the same #add= the send button uses)
+function rcAddLink(recipe) {
+    const payload = {
+        name: recipe.name || '',
+        ingredients: getEditableRecipeText(recipe).split('\n').filter(Boolean),
+        instructions: recipe.instructions || '',
+        about: recipe.about || '',
+        servings: recipe.servings ? String(recipe.servings) : '',
+        url: recipe.sourceUrl || '',
+        site: recipe.sourceTitle || '',
+    };
+    const bytes = new TextEncoder().encode(JSON.stringify(payload));
+    let bin = '';
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return location.origin + location.pathname + '#add=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function rcEmailRecipe(recipe) {
+    const head = '[Recipe Consolidator] A recipe was shared by someone not signed in';
+    const text = rcRecipeAsText(recipe);
+    const link = rcAddLink(recipe);
+    const LIMIT = 4900; // what the email form takes
+    const linkPart = link.length + head.length + 200 < LIMIT
+        ? `To add it for everyone: open this link (signed in), check it, and tap Add Recipe with the share box ticked:\n${link}\n`
+        : 'The recipe is too long for a link here: add it by hand.\n';
+    const message = `${head}\n\n${linkPart}\n${text}`.slice(0, LIMIT);
+    const form = new FormData();
+    form.append('Name', 'Recipe Consolidator share');
+    form.append('Email', '');
+    form.append('Message', message);
+    return fetch(RC_SHARE_URL, { method: 'POST', body: form }).then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); });
+}
+
+function rcRecipeAsText(recipe) {
+    return [
+        `Recipe: ${recipe.name}`,
+        recipe.servings ? `Serves: ${recipe.servings}` : '',
+        (recipe.tags || []).length ? `Tags: ${recipe.tags.join(', ')}` : '',
+        recipe.sourceTitle ? `Source: ${recipe.sourceTitle}${recipe.sourcePages ? ', pp. ' + recipe.sourcePages : ''}` : '',
+        recipe.sourceUrl ? `Source URL: ${recipe.sourceUrl}` : '',
+        '\nIngredients:',
+        getEditableRecipeText(recipe),
+        recipe.about ? `\nAbout:\n${recipe.about}` : '',
+        recipe.instructions ? `\nPreparation:\n${recipe.instructions}` : '',
+    ].filter(Boolean).join('\n');
 }
 
 // Editing a recipe: the Sahale box shows whether it's shared now
@@ -510,7 +555,7 @@ function rcRenderSahaleChip() {
     if (rcSahale.state === 'in') {
         chip.hidden = false;
         chip.innerHTML = `<i class="fas ${rcSahale.error ? 'fa-exclamation-circle' : 'fa-cloud'}"></i><span class="rc-hide-narrow"> ${rcEscape(rcSahale.name || 'Sahale')}</span>`;
-        chip.title = rcSahale.error ? 'Not saved to Sahale yet: ' + rcSahale.error : 'Signed in to Sahale; recipes saved there';
+        chip.title = rcSahale.error ? 'Not synced yet: ' + rcSahale.error : 'Signed in: your recipes sync to your other devices';
         if (rcSahale.toOk) {
             chip.innerHTML += ` <span class="rc-sahale-badge" title="Recipes waiting for your OK">${rcSahale.toOk}</span>`;
             chip.title += ` · ${rcSahale.toOk} recipe${rcSahale.toOk === 1 ? '' : 's'} waiting for your OK`;
@@ -519,12 +564,12 @@ function rcRenderSahaleChip() {
         if (button) button.style.display = '';
     } else if (rcSahale.state === 'out' && sahalePerson) {
         chip.hidden = false;
-        chip.innerHTML = '<i class="fas fa-sign-in-alt"></i><span class="rc-hide-narrow"> Sahale sign in</span>';
-        chip.title = 'Sign in with your Sahale email';
+        chip.innerHTML = '<i class="fas fa-sign-in-alt"></i><span class="rc-hide-narrow"> Sign in</span>';
+        chip.title = 'Sign in to share recipes right away and sync them to your other devices';
     } else if (rcSahale.state === 'not-listed') {
         chip.hidden = false;
         chip.innerHTML = '<i class="fas fa-user-slash"></i>';
-        chip.title = "Signed in, but this email isn't on Sahale's list yet";
+        chip.title = "Signed in, but this email isn't on the list yet. Ask Julian to add it.";
     } else {
         chip.hidden = true;
     }
@@ -534,17 +579,16 @@ function rcEscape(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-// Under the "Share with Sahale" box: what will happen on this device
+// Under the share box: what will happen on this device, and an easy sign-in
 function rcShareHint() {
     const hint = document.getElementById('rcSahaleShareHint');
     if (!hint) return;
     const state = typeof rcSahale !== 'undefined' ? rcSahale.state : 'unknown';
-    hint.textContent = state === 'in'
-        ? "It's in everyone's recipes at Sahale right away. Untick to keep it to yourself."
-        : state === 'not-listed'
-            ? "Your email isn't on Sahale's list yet, so this stays on this device. Ask Julian to add it."
-            : "Everyone at Sahale gets it once you sign in with your Sahale email (once per device). Untick to keep it to yourself.";
+    if (state === 'in') { hint.textContent = 'Everyone who uses it will see this recipe. Untick to keep it just for you.'; return; }
+    hint.innerHTML = 'Everyone who uses it will see this recipe once it\'s checked. Untick to keep it just for you.'
+        + (state === 'out' ? ' <a href="#" onclick="rcSignIn(); return false;">Sign in</a> to add it right away.' : '');
 }
+function rcSignIn() { location.href = RC_SAHALE_API + '/signin?to=' + encodeURIComponent(location.href); }
 
 function rcSahaleChipClick() {
     if (rcSahale.state === 'out') {
@@ -554,12 +598,12 @@ function rcSahaleChipClick() {
     const st = rcSyncState();
     const when = st.at ? new Date(st.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : null;
     const body = rcSahale.state === 'not-listed'
-        ? `<p>You're signed in, but your email isn't on Sahale's list yet. Ask Julian to add it.</p>`
-        : `<p>Signed in as <strong>${rcEscape(rcSahale.name || '')}</strong>. Your recipes are saved to Sahale, so they're on any device where you sign in.</p>
+        ? `<p>You're signed in, but your email isn't on the list yet. Ask Julian to add it.</p>`
+        : `<p>Signed in as <strong>${rcEscape(rcSahale.name || '')}</strong>. Your recipes sync, so they're on any device where you sign in.</p>
            <p class="rc-muted">${rcSahale.error ? 'Not saved yet (' + rcEscape(rcSahale.error) + '); it will try again.' : when ? 'Last saved ' + rcEscape(when) + '.' : 'Saving…'}</p>
            <p class="rc-muted">The <strong>Sahale list</strong> button on Shop sends your shopping list to the shared Sahale list.</p>
-           <p><button class="btn" onclick="rcOpenSahaleRecipes()"><i class="fas fa-book-open"></i> Sahale recipes${rcSahale.toOk ? ` (${rcSahale.toOk} to OK)` : ''}</button></p>`;
-    rcOpenPicker('Sahale', body + `
+           <p><button class="btn" onclick="rcOpenSahaleRecipes()"><i class="fas fa-book-open"></i> Shared recipes${rcSahale.toOk ? ` (${rcSahale.toOk} to OK)` : ''}</button></p>`;
+    rcOpenPicker('Your recipes', body + `
         <div class="rc-sheet-actions">
             ${rcSahale.state === 'in' ? '<button class="btn btn-quiet" onclick="rcSyncNow(); rcClosePicker()">Save now</button>' : ''}
             <a class="btn btn-quiet" href="${RC_SAHALE_LIST}" target="_blank" rel="noopener">Shopping list</a>
@@ -584,8 +628,35 @@ function rcSahaleChipClick() {
     if (rcSahale.state === 'in') {
         rcSyncNow();
         rcLoadSahaleRecipes().catch(() => {});
-    }
+    } else rcLoadPublicRecipes().catch(() => {});
 })();
+
+// Not signed in: the shared recipes still come to this device (Dec 15), each
+// once, so one they delete stays deleted. Signed in, the server does this.
+const RC_PUBLIC_SEEN_KEY = 'recipeConsolidator_sharedSeen';
+async function rcLoadPublicRecipes() {
+    const res = await fetch(RC_SAHALE_API + '/api/rc/public', { credentials: 'omit', redirect: 'manual', cache: 'no-store' });
+    if (!res.ok) return; // not reachable without signing in yet, or offline
+    const shared = (await res.json()).recipes || [];
+    let seen;
+    try { seen = new Set(JSON.parse(localStorage.getItem(RC_PUBLIC_SEEN_KEY)) || []); } catch (e) { seen = new Set(); }
+    const have = new Set(recipes.map(r => rcNameKey(r.name)));
+    let added = 0;
+    for (const s of shared) {
+        if (seen.has(s.id)) continue;
+        seen.add(s.id);
+        if (!s.recipe || !s.recipe.name || have.has(rcNameKey(s.recipe.name))) continue;
+        recipes.push({ ...s.recipe, id: Date.now() + Math.random(), sahale: 'from-sahale', sahaleId: s.id });
+        have.add(rcNameKey(s.recipe.name));
+        added++;
+    }
+    try { localStorage.setItem(RC_PUBLIC_SEEN_KEY, JSON.stringify([...seen])); } catch (e) {}
+    if (!added) return;
+    saveRecipes();
+    for (const f of ['consolidateIngredients', 'updateRecipeList', 'updateTagFilters', 'updateTabBadges']) {
+        try { if (typeof window[f] === 'function') window[f](); } catch (e) { console.error(f, e); }
+    }
+}
 
 // ----------------------------
 // Sahale recipes: what people shared. A new recipe is shared unless they
@@ -597,7 +668,7 @@ let rcSahaleRecipes = { ok: [], waiting: [] };
 
 async function rcLoadSahaleRecipes() {
     const res = await rcSahaleFetch('/api/rc/shared');
-    if (!res.ok) throw new Error('could not load Sahale recipes: ' + res.status);
+    if (!res.ok) throw new Error('could not load the shared recipes: ' + res.status);
     rcSahaleRecipes = await res.json();
     rcSahale.toOk = rcSahaleRecipes.waiting.filter(w => !w.mine).length;
     rcRenderSahaleChip();
@@ -612,9 +683,9 @@ function rcSahaleRecipeLine(r) {
 }
 
 async function rcOpenSahaleRecipes() {
-    rcOpenPicker('Sahale recipes', '<p class="rc-muted">Loading…</p>');
+    rcOpenPicker('Shared recipes', '<p class="rc-muted">Loading…</p>');
     try { await rcLoadSahaleRecipes(); } catch (e) {
-        rcOpenPicker('Sahale recipes', `<p>Couldn't load them (${rcEscape(e.message)}). Try again in a moment.</p><div class="rc-sheet-actions"><button class="btn" onclick="rcClosePicker()">Close</button></div>`);
+        rcOpenPicker('Shared recipes', `<p>Couldn't load them (${rcEscape(e.message)}). Try again in a moment.</p><div class="rc-sheet-actions"><button class="btn" onclick="rcClosePicker()">Close</button></div>`);
         return;
     }
     const have = new Set(recipes.map(r => rcNameKey(r.name)));
@@ -624,7 +695,7 @@ async function rcOpenSahaleRecipes() {
     const row = (inner) => `<li class="rc-sahale-row">${inner}</li>`;
     let html = '';
     if (toOk.length) {
-        html += `<h4>Waiting for an OK</h4><p class="rc-muted">Shared by others. If it looks right for Sahale, OK it and it joins the Sahale recipes.</p><ul class="rc-sahale-list">` +
+        html += `<h4>Waiting for an OK</h4><p class="rc-muted">Shared by others. If it looks right, OK it and it joins the shared recipes.</p><ul class="rc-sahale-list">` +
             toOk.map(w => row(`<div><strong>${rcEscape(w.recipe.name)}</strong> <span class="rc-muted">from ${rcEscape(w.by)}</span><br>${rcSahaleRecipeLine(w)}</div>
                 <button class="btn" onclick="rcOkSahaleRecipe(${Number(w.id)})">OK</button>`)).join('') + '</ul>';
     }
@@ -632,13 +703,13 @@ async function rcOpenSahaleRecipes() {
         html += `<h4>Yours, waiting for someone else's OK</h4><ul class="rc-sahale-list">` +
             mineWaiting.map(w => row(`<div><strong>${rcEscape(w.recipe.name)}</strong></div>`)).join('') + '</ul>';
     }
-    html += `<h4>Sahale recipes (${rcSahaleRecipes.ok.length})</h4>`;
-    if (!rcSahaleRecipes.ok.length) html += `<p class="rc-muted">None yet. Recipes you add are shared unless you untick "Share with Sahale", and they're in everyone's recipes right away.</p>`;
+    html += `<h4>Shared recipes (${rcSahaleRecipes.ok.length})</h4>`;
+    if (!rcSahaleRecipes.ok.length) html += `<p class="rc-muted">None yet. Recipes you add are shared unless you untick "Share with the Recipe Consolidator".</p>`;
     else if (!fresh.length) html += `<p class="rc-muted">You have all of them already.</p>`;
     else html += `<ul class="rc-sahale-list">` + fresh.map(r => row(`<div><strong>${rcEscape(r.recipe.name)}</strong> <span class="rc-muted">from ${rcEscape(r.by)}</span><br>${rcSahaleRecipeLine(r)}</div>
             <button class="btn btn-quiet" onclick="rcAddSahaleRecipes([${Number(r.id)}])">Add</button>`)).join('') + '</ul>' +
         (fresh.length > 1 ? `<p><button class="btn" onclick="rcAddSahaleRecipes(${JSON.stringify(fresh.map(r => Number(r.id)))})">Add all ${fresh.length}</button></p>` : '');
-    rcOpenPicker('Sahale recipes', html + `<div class="rc-sheet-actions"><button class="btn" onclick="rcClosePicker()">Done</button></div>`);
+    rcOpenPicker('Shared recipes', html + `<div class="rc-sheet-actions"><button class="btn" onclick="rcClosePicker()">Done</button></div>`);
 }
 
 async function rcOkSahaleRecipe(id) {
@@ -646,7 +717,7 @@ async function rcOkSahaleRecipe(id) {
         const res = await rcSahaleFetch(`/api/rc/shared/${id}/ok`, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: '{}' });
         const out = await res.json();
         if (!res.ok) throw new Error(out.error || res.status);
-        showMessage('OK\'d: it\'s in the Sahale recipes now', 'success');
+        showMessage('OK\'d: it\'s in the shared recipes now', 'success');
     } catch (e) {
         showMessage("Couldn't OK it: " + e.message, 'error');
     }
@@ -668,7 +739,7 @@ function rcAddSahaleRecipes(ids) {
         for (const f of ['consolidateIngredients', 'updateRecipeList', 'updateTagFilters', 'updateTabBadges']) {
             try { if (typeof window[f] === 'function') window[f](); } catch (e) { console.error(f, e); }
         }
-        showMessage(`Added ${added} Sahale recipe${added === 1 ? '' : 's'}`, 'success');
+        showMessage(`Added ${added} shared recipe${added === 1 ? '' : 's'}`, 'success');
     }
     rcOpenSahaleRecipes();
 }

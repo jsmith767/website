@@ -634,19 +634,15 @@ updateShoppingList = function () {
 };
 
 // ----------------------------
-// Share a saved recipe with Sahale from its row (Dec 15: replaced "Share with
-// Julian"). Signed in, it goes to everyone at once; otherwise it's marked and
-// they're offered the sign-in (rc-extras.js). Untick in Edit to take it back.
+// Share a saved recipe from its row: signed in, it goes to everyone at once;
+// otherwise it's emailed to Julian to check (rc-extras.js). Untick in Edit to take it back.
 // ----------------------------
 
 function rcShareWithSahale(idStr) {
     const recipe = rcRecipeById(idStr);
     if (!recipe) return;
-    recipe.sahale = 'share';
-    saveRecipes();
+    rcShareRecipe(recipe); // rc-extras.js
     updateRecipeList();
-    if (typeof rcSahale !== 'undefined' && rcSahale.state === 'in') showMessage("Shared with Sahale: it's in everyone's recipes now", 'success');
-    else rcOfferSignIn();
 }
 
 // Contributors (people who shared a collection) and sources (books, sites) get their own filter chip, first in the row
@@ -705,10 +701,10 @@ updateRecipeList = function () {
         const actions = item.querySelector('.recipe-item-actions');
         if (!actions || actions.querySelector('.rc-share-btn')) return;
         const r = rcRecipeById(item.dataset.recipeId);
-        if (!r || r.sahale === 'from-sahale' || r.sahale === 'share') return; // someone else's, or shared already
+        if (!r || ['from-sahale', 'share', 'sent'].includes(r.sahale)) return; // someone else's, or shared or sent already
         const btn = document.createElement('button');
         btn.className = 'recipe-action-btn rc-share-btn';
-        btn.title = 'Share with Sahale';
+        btn.title = 'Share with the Recipe Consolidator';
         btn.innerHTML = '<i class="fas fa-paper-plane"></i> Share';
         btn.onclick = () => rcShareWithSahale(item.dataset.recipeId);
         const del = actions.querySelector('.danger');
