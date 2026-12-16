@@ -38,7 +38,29 @@
 </ol>
 <p class="dim">It can only read a page when you click its button on that page.</p>
 
-<h2>On an iPhone or iPad</h2>
+<h2>On an iPhone or iPad: the Share menu</h2>
+<p>On a recipe page in Safari, tap <b>Share</b>, then <b>Send to Recipes</b>.</p>
+<p id="shortcut-get" hidden><a class="button" id="shortcut-link" href="#">Get the shortcut</a></p>
+<p class="dim">The first time: in <b>Settings › Apps › Shortcuts › Advanced</b>, turn on <b>Allow Running Scripts</b>, and the first time you use it, allow it to run on that site (or on all sites).</p>
+
+<details>
+<summary>Make the shortcut yourself</summary>
+<ol>
+  <li>Tap <b>Copy the shortcut code</b> below.</li>
+  <li>In the <b>Shortcuts</b> app, tap <b>+</b> and name it <b>Send to Recipes</b>.</li>
+  <li>Tap <b>ⓘ</b> (or the name at the top › Details), turn on <b>Show in Share Sheet</b>, and under its types leave only <b>Safari web pages</b>.</li>
+  <li>Add the action <b>Run JavaScript on Web Page</b>. Its input should read <b>Shortcut Input</b>. Select all the sample code in it and paste the copied code over it.</li>
+  <li>Add <b>If</b>: <b>JavaScript Result</b> · <b>begins with</b> · <code>https://</code>.</li>
+  <li>Inside the If, add <b>Open URLs</b> with <b>JavaScript Result</b>.</li>
+  <li>Under <b>Otherwise</b>, add <b>Show Alert</b> (or <b>Show Result</b>) with <b>JavaScript Result</b>. That shows why when a page has no recipe to read.</li>
+  <li>Tap <b>Done</b>.</li>
+</ol>
+<p><textarea id="shortcut-code" readonly aria-label="Shortcut code"></textarea></p>
+<p><button id="copy-shortcut">Copy the shortcut code</button> <span id="copied-shortcut" class="dim" role="status"></span></p>
+</details>
+
+<details>
+<summary>Or a bookmark instead</summary>
 <ol>
   <li>Copy the code below.</li>
   <li>In Safari, bookmark any page (Share › Add Bookmark), name it <b>Send to Recipes</b> and save.</li>
@@ -47,22 +69,36 @@
 </ol>
 <p><textarea id="code" readonly aria-label="Bookmark code"></textarea></p>
 <p><button id="copy">Copy the code</button> <span id="copied" class="dim" role="status"></span></p>
+</details>
 
 <script>
   // The bookmark is the same code as the extension (extension/rc-grab.js), so there's one copy to keep right
   fetch('extension/rc-grab.js', { cache: 'no-store' }).then((r) => r.text()).then((src) => {
     const body = src.replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '').replace(/\n\s*\n+/g, '\n')
     const here = new URL('./', location.href).href
-    const code = `javascript:(function(){${body}\nvar r=rcGrabRecipe();if(r.error){alert(r.error);return}window.open(rcSendLink(r,${JSON.stringify(here)}),'_blank')})()`
+    // Opens a new tab; where Safari blocks that (iPhone), it opens in this one
+    const code = `javascript:(function(){${body}\nvar r=rcGrabRecipe();if(r.error){alert(r.error);return}var u=rcSendLink(r,${JSON.stringify(here)});var w=window.open(u,'_blank');if(!w)location.href=u})()`
+    // The Shortcuts app's Run JavaScript on Web Page: hands back the link, or why not
+    document.getElementById('shortcut-code').value = `${body}\nvar r = rcGrabRecipe();\ncompletion(r.error ? r.error : rcSendLink(r, ${JSON.stringify(here)}));\n`
     const link = 'javascript:' + encodeURIComponent(code.slice('javascript:'.length))
     document.getElementById('bookmarklet').href = link
     document.getElementById('bookmarklet').onclick = (e) => { e.preventDefault(); alert('Drag this to your bookmarks bar, then click it on a recipe page.') }
     document.getElementById('code').value = link
   })
-  document.getElementById('copy').onclick = async () => {
-    const t = document.getElementById('code')
-    try { await navigator.clipboard.writeText(t.value) } catch { t.select(); document.execCommand('copy') }
-    document.getElementById('copied').textContent = 'Copied.'
+  const copier = (button, box, note) => {
+    document.getElementById(button).onclick = async () => {
+      const t = document.getElementById(box)
+      try { await navigator.clipboard.writeText(t.value) } catch { t.select(); document.execCommand('copy') }
+      document.getElementById(note).textContent = 'Copied.'
+    }
+  }
+  copier('copy', 'code', 'copied')
+  copier('copy-shortcut', 'shortcut-code', 'copied-shortcut')
+  // The shared shortcut's iCloud link, once there is one (Julian makes it once and shares it)
+  const SHORTCUT_LINK = ''
+  if (SHORTCUT_LINK) {
+    document.getElementById('shortcut-link').href = SHORTCUT_LINK
+    document.getElementById('shortcut-get').hidden = false
   }
 </script>
 </body>
