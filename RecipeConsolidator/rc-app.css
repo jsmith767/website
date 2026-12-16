@@ -872,3 +872,8 @@ html.rc-trip-mode {
 .rc-sahale-list { list-style: none; padding: 0; margin: 6px 0 14px; }
 .rc-sahale-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .rc-sahale-row > div { min-width: 0; }
+
+/* Link to the send button (send.html) at the top of Add Recipe */
+.rc-send-hint { margin: 0 0 .75rem; padding: .5rem .75rem; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--ink); font-size: .9rem; }
+.rc-send-hint a { color: var(--accent-ink); font-weight: 600; }
+.rc-send-hint i { color: var(--accent); margin-right: .3rem; }
