@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Send to Recipe Consolidator",
-  "version": "1.1",
+  "version": "1.2",
   "description": "One click on a recipe page opens the Recipe Consolidator with that recipe ready to add.",
   "permissions": [
     "activeTab",
@@ -29,9 +29,9 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "recipe-consolidator-send@julian-smith.org",
+      "id": "recipe-consolidator-send@sahale.org",
       "strict_min_version": "140.0",
-      "update_url": "https://julian-smith.org/RecipeConsolidator/extension/updates.json",
+      "update_url": "https://recipes.sahale.org/extension/updates.json",
       "data_collection_permissions": {
         "required": [
           "none"

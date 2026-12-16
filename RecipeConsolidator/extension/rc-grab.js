@@ -93,5 +93,5 @@ function rcSendLink(recipe, base) {
   var json = JSON.stringify(recipe);
   var bytes = new TextEncoder().encode(json), bin = '';
   for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return (base || 'https://julian-smith.org/RecipeConsolidator/') + '#add=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return (base || 'https://recipes.sahale.org/') + '#add=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }

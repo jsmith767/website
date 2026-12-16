@@ -5,7 +5,7 @@
 
 const HEADCOUNT_KEY = 'recipeConsolidator_headcount';
 const SHOPPING_CHECKED_KEY = 'recipeConsolidator_shoppingChecked';
-// The julian-smith.org contact form backend: each submission lands in Julian's Google Sheet and inbox
+// Julian's contact form backend (from julian-smith.org): each submission lands in Julian's Google Sheet and inbox
 const RC_SHARE_URL = 'https://script.google.com/macros/s/AKfycbzcihZeeABrhymC6GbdR6P9ANYwEo8HdRZHmcmYYLRV_ajQY9LRCiA0KtFOdVO70QU/exec';
 const RC_MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'prep', 'late-night'];
 

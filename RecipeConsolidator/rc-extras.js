@@ -351,14 +351,18 @@ updateRecipeList = function () {
 
 // ----------------------------
 // Sahale: send this shopping list to the shared Sahale shopping list
-// (shopping.julian-smith.org, part of Cairn). The button only shows for Sahale
+// (shopping.sahale.org or shopping.julian-smith.org, part of Cairn). The button only shows for Sahale
 // people: anyone who has opened the Consolidator through Cairn's link, which
 // ends in ?sahale=1 (?sahale=0 hides it again). The list page shows a checklist
 // first, so nothing is added until they confirm there.
 // ----------------------------
 
 const RC_SAHALE_KEY = 'recipeConsolidator_sahale';
-const RC_SAHALE_LIST = 'https://shopping.julian-smith.org/';
+// The same files are served at recipes.sahale.org and julian-smith.org/RecipeConsolidator
+// (Julian's demonstration copy, Dec 15). Each talks to the shopping server on its own
+// domain, since the sign-in cookie only goes along within a site.
+const RC_HOME_DOMAIN = /(^|\.)julian-smith\.org$/.test(location.hostname) ? 'julian-smith.org' : 'sahale.org';
+const RC_SAHALE_LIST = `https://shopping.${RC_HOME_DOMAIN}/`;
 
 (function rcSahaleButton() {
     try {
@@ -372,7 +376,7 @@ const RC_SAHALE_LIST = 'https://shopping.julian-smith.org/';
 
 // ----------------------------
 // Sahale sign-in: Sahale people sign in with the same login as the shopping
-// list (Cloudflare Access on shopping.julian-smith.org; same site, so its
+// list (Cloudflare Access on the shopping address; same site, so its
 // cookie comes along). Signed in, the "Sahale list" button shows and their
 // recipes are saved on Sahale's server, so they follow them to any device.
 //
@@ -383,7 +387,7 @@ const RC_SAHALE_LIST = 'https://shopping.julian-smith.org/';
 // ----------------------------
 
 // (A test copy of the server can be named in localStorage 'rc_sahale_api'.)
-const RC_SAHALE_API = (() => { try { return localStorage.getItem('rc_sahale_api'); } catch (e) { return null; } })() || 'https://shopping.julian-smith.org';
+const RC_SAHALE_API = (() => { try { return localStorage.getItem('rc_sahale_api'); } catch (e) { return null; } })() || `https://shopping.${RC_HOME_DOMAIN}`;
 const RC_SYNC_KEY = 'recipeConsolidator_sahaleSync'; // { who, rev, dirty, device, at }
 const rcSahale = { state: 'unknown', name: null, saving: null, timer: null };
 
@@ -812,3 +816,16 @@ function rcTakeSentRecipe() {
 
 document.addEventListener('DOMContentLoaded', () => setTimeout(rcTakeSentRecipe, 0));
 window.addEventListener('hashchange', rcTakeSentRecipe);
+
+// The back arrow goes to the site this copy is on
+(function rcBackLink() {
+    if (RC_HOME_DOMAIN !== 'julian-smith.org') return;
+    const set = () => {
+        const a = document.querySelector('.rc-appbar-back');
+        if (!a) return;
+        a.href = '../index.html';
+        a.title = 'julian-smith.org';
+        a.setAttribute('aria-label', 'Back to julian-smith.org');
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', set); else set();
+})();
