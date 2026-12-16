@@ -634,82 +634,19 @@ updateShoppingList = function () {
 };
 
 // ----------------------------
-// Share a recipe with Julian
+// Share a saved recipe with Sahale from its row (Dec 15: replaced "Share with
+// Julian"). Signed in, it goes to everyone at once; otherwise it's marked and
+// they're offered the sign-in (rc-extras.js). Untick in Edit to take it back.
 // ----------------------------
 
-function rcOpenShare(idStr) {
+function rcShareWithSahale(idStr) {
     const recipe = rcRecipeById(idStr);
     if (!recipe) return;
-    rcOpenPicker('Share with Julian', `
-        <p class="rc-hint">Sends <strong>${escapeHtml(recipe.name)}</strong> to Julian, who may add it to the starter recipes everyone gets. Leave your name blank to share it anonymously.</p>
-        <label class="rc-field"><span>Your name (optional)</span>
-            <input type="text" id="rcShareName" maxlength="120" autocomplete="name">
-        </label>
-        <label class="rc-field"><span>Email (optional, only if you'd like a reply)</span>
-            <input type="email" id="rcShareEmail" maxlength="160" autocomplete="email">
-        </label>
-        <label class="rc-field"><span>Note (optional)</span>
-            <textarea id="rcShareNote" rows="3" maxlength="800" placeholder="Where it's from, what it's good for…"></textarea>
-        </label>
-        ${(recipe.instructions || recipe.about) ? `
-        <label class="rc-share-check">
-            <input type="checkbox" id="rcShareOwnWords" onchange="document.getElementById('rcShareSend').disabled = !this.checked">
-            <span>The steps and notes are in my own words. If they came from a website, cookbook or paid subscription, I've removed them and put the link in Source instead.</span>
-        </label>` : ''}
-        <div class="rc-sheet-actions">
-            <button class="btn btn-secondary" onclick="rcClosePicker()">Cancel</button>
-            <button class="btn" id="rcShareSend" onclick="rcSendShare('${recipe.id}')" ${(recipe.instructions || recipe.about) ? 'disabled' : ''}><i class="fas fa-paper-plane"></i> Send</button>
-        </div>
-    `);
-}
-
-function rcRecipeAsText(recipe) {
-    const lines = [
-        `Recipe: ${recipe.name}`,
-        recipe.servings ? `Serves: ${recipe.servings}` : '',
-        (recipe.tags || []).length ? `Tags: ${recipe.tags.join(', ')}` : '',
-        recipe.sourceTitle ? `Source: ${recipe.sourceTitle}${recipe.sourcePages ? ', pp. ' + recipe.sourcePages : ''}` : '',
-        recipe.sourceUrl ? `Source URL: ${recipe.sourceUrl}` : '',
-        '',
-        'Ingredients:',
-        getEditableRecipeText(recipe),
-        recipe.about ? `\nAbout:\n${recipe.about}` : '',
-        recipe.instructions ? `\nPreparation:\n${recipe.instructions}` : ''
-    ];
-    return lines.filter((l, i) => l !== '' || i === 5).join('\n');
-}
-
-async function rcSendShare(idStr) {
-    const recipe = rcRecipeById(idStr);
-    if (!recipe) return;
-    const btn = document.getElementById('rcShareSend');
-    const name = document.getElementById('rcShareName').value.trim();
-    const email = document.getElementById('rcShareEmail').value.trim();
-    const note = document.getElementById('rcShareNote').value.trim();
-    const message = [
-        '[Recipe Consolidator] A recipe was shared with you',
-        note ? `Note: ${note}` : '',
-        (recipe.instructions || recipe.about) ? 'Steps: the sender confirmed they are their own words or linked to the original.' : 'Steps: none included (ingredients only).',
-        '',
-        rcRecipeAsText(recipe)
-    ].filter((l, i) => l !== '' || i === 3).join('\n').slice(0, 4900);
-
-    const form = new FormData();
-    form.append('Name', (name || 'Anonymous') + ' (recipe share)');
-    form.append('Email', email);
-    form.append('Message', message);
-
-    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending…'; }
-    try {
-        const res = await fetch(RC_SHARE_URL, { method: 'POST', body: form });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        rcClosePicker();
-        showMessage('Sent to Julian. Thank you!', 'success');
-    } catch (err) {
-        console.error('Share failed:', err);
-        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send'; }
-        showMessage("Sorry, that didn't send. Please try again later.", 'error');
-    }
+    recipe.sahale = 'share';
+    saveRecipes();
+    updateRecipeList();
+    if (typeof rcSahale !== 'undefined' && rcSahale.state === 'in') showMessage("Shared with Sahale: it's in everyone's recipes now", 'success');
+    else rcOfferSignIn();
 }
 
 // Contributors (people who shared a collection) and sources (books, sites) get their own filter chip, first in the row
@@ -767,11 +704,13 @@ updateRecipeList = function () {
     document.querySelectorAll('#recipeList .recipe-item').forEach(item => {
         const actions = item.querySelector('.recipe-item-actions');
         if (!actions || actions.querySelector('.rc-share-btn')) return;
+        const r = rcRecipeById(item.dataset.recipeId);
+        if (!r || r.sahale === 'from-sahale' || r.sahale === 'share') return; // someone else's, or shared already
         const btn = document.createElement('button');
         btn.className = 'recipe-action-btn rc-share-btn';
-        btn.title = 'Share with Julian';
+        btn.title = 'Share with Sahale';
         btn.innerHTML = '<i class="fas fa-paper-plane"></i> Share';
-        btn.onclick = () => rcOpenShare(item.dataset.recipeId);
+        btn.onclick = () => rcShareWithSahale(item.dataset.recipeId);
         const del = actions.querySelector('.danger');
         actions.insertBefore(btn, del || null);
     });

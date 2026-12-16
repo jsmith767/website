@@ -162,38 +162,50 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ----------------------------
-// "Also share with Julian" when saving a recipe
+// "Share with Sahale" when saving a recipe (one box for everyone, ticked by
+// default; Julian, Dec 15). Signed in: shared at once. Not signed in: the
+// recipe is marked to share and saved here, and they're offered the sign-in;
+// once this device signs in and syncs, the server shares it.
 // ----------------------------
+
+let rcSignInOffered = false; // "Not now" means not again on this visit
 
 const rcBaseConfirmReview = confirmIngredientReview;
 confirmIngredientReview = function () {
-    const box = document.getElementById('rcShareOnSave');
     const sahaleBox = document.getElementById('rcSahaleShareOnSave');
     const signedIn = typeof rcSahale !== 'undefined' && rcSahale.state === 'in';
     // Read now: saving an edit resets the form (and this box) before we get it back
     const shareWanted = !!(sahaleBox && sahaleBox.checked);
-    const wantsShare = !signedIn && !!(box && box.checked);
     const pending = pendingRecipeForReview;
     const editId = pending && pending.id;
     const countBefore = recipes.length;
     const result = rcBaseConfirmReview.apply(this, arguments);
     const saved = editId ? rcRecipeById(editId) : (recipes.length > countBefore ? recipes[recipes.length - 1] : null);
-    // Signed in to Sahale: shared with Sahale unless they unticked it
-    if (signedIn && saved && sahaleBox) {
+    if (saved && sahaleBox) {
         const want = shareWanted ? 'share' : 'private';
         if (saved.sahale !== want) {
             saved.sahale = want;
             saveRecipes();
         }
-        if (want === 'share') showMessage("Shared with Sahale: it's in everyone's recipes now", 'success');
-        sahaleBox.checked = true; // the next new recipe starts shared again
+        if (want === 'share' && signedIn) showMessage("Shared with Sahale: it's in everyone's recipes now", 'success');
+        else if (want === 'share' && !rcSignInOffered) setTimeout(rcOfferSignIn, 350);
     }
-    if (wantsShare) {
-        if (saved) setTimeout(() => rcOpenShare(String(saved.id)), 350);
-        box.checked = false;
-    }
+    if (sahaleBox) sahaleBox.checked = true; // the next new recipe starts shared again
     return result;
 };
+
+function rcOfferSignIn() {
+    rcSignInOffered = true;
+    const notListed = typeof rcSahale !== 'undefined' && rcSahale.state === 'not-listed';
+    rcOpenPicker('Share with Sahale', notListed
+        ? `<p>Saved on this device. You're signed in, but your email isn't on Sahale's list yet, so it can't be shared. Ask Julian to add it.</p>
+           <div class="rc-sheet-actions"><button class="btn" onclick="rcClosePicker()">OK</button></div>`
+        : `<p>Saved on this device. To share it with everyone at Sahale, sign in with your Sahale email. It's once per device, and anything you've marked to share goes when you're in.</p>
+           <div class="rc-sheet-actions">
+               <button class="btn btn-secondary" onclick="rcClosePicker()">Not now</button>
+               <button class="btn" onclick="location.href = RC_SAHALE_API + '/signin?to=' + encodeURIComponent(location.href)"><i class="fas fa-sign-in-alt"></i> Sign in</button>
+           </div>`);
+}
 
 // Editing a recipe: the Sahale box shows whether it's shared now
 // (recipes from before sharing, the starter ones and Sahale's own start unticked)
@@ -490,6 +502,7 @@ if (typeof saveRecipes === 'function') {
 }
 
 function rcRenderSahaleChip() {
+    rcShareHint();
     const chip = document.getElementById('rcSahaleChip');
     if (!chip) return;
     let sahalePerson = false;
@@ -504,10 +517,6 @@ function rcRenderSahaleChip() {
         }
         const button = document.getElementById('rcSahaleSend');
         if (button) button.style.display = '';
-        const shareRow = document.getElementById('rcSahaleShareRow');
-        const julianRow = document.getElementById('rcJulianShareRow');
-        if (shareRow) shareRow.hidden = false;
-        if (julianRow) julianRow.hidden = true;
     } else if (rcSahale.state === 'out' && sahalePerson) {
         chip.hidden = false;
         chip.innerHTML = '<i class="fas fa-sign-in-alt"></i><span class="rc-hide-narrow"> Sahale sign in</span>';
@@ -523,6 +532,18 @@ function rcRenderSahaleChip() {
 
 function rcEscape(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Under the "Share with Sahale" box: what will happen on this device
+function rcShareHint() {
+    const hint = document.getElementById('rcSahaleShareHint');
+    if (!hint) return;
+    const state = typeof rcSahale !== 'undefined' ? rcSahale.state : 'unknown';
+    hint.textContent = state === 'in'
+        ? "It's in everyone's recipes at Sahale right away. Untick to keep it to yourself."
+        : state === 'not-listed'
+            ? "Your email isn't on Sahale's list yet, so this stays on this device. Ask Julian to add it."
+            : "Everyone at Sahale gets it once you sign in with your Sahale email (once per device). Untick to keep it to yourself.";
 }
 
 function rcSahaleChipClick() {
