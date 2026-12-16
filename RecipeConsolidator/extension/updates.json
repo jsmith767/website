@@ -1,0 +1,13 @@
+{
+  "addons": {
+    "recipe-consolidator-send@sahale.org": {
+      "updates": [
+        {
+          "version": "1.2",
+          "update_link": "https://recipes.sahale.org/extension/send_to_recipe_consolidator-1.2.xpi",
+          "update_hash": "sha256:497c22cc86cd2a9967b420ee3f4e4a3af0d6f7f8a6748d5eee8f9aa657b7848b"
+        }
+      ]
+    }
+  }
+}
