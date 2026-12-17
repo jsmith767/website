@@ -93,7 +93,8 @@
   }
   copier('copy', 'code', 'copied')
   copier('copy-shortcut', 'shortcut-code', 'copied-shortcut')
-  // The shared shortcut's iCloud link, once there is one (Julian makes it once and shares it)
+  // The shared shortcut's iCloud link (Julian makes it once and shares it). It sends to
+  // recipes.sahale.org from both sites: if the julian-smith.org copy ever differs, give it its own.
   const SHORTCUT_LINK = 'https://www.icloud.com/shortcuts/31cc2cb81f954a4e8a81128942ca0fed'
   if (SHORTCUT_LINK) {
     document.getElementById('shortcut-link').href = SHORTCUT_LINK
