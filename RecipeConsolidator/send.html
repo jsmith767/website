@@ -51,8 +51,7 @@
   <li>Tap <b>ⓘ</b> (or the name at the top › Details), turn on <b>Show in Share Sheet</b>, and under its types leave only <b>Safari web pages</b>.</li>
   <li>Add the action <b>Run JavaScript on Web Page</b>. Select all the sample code in it and paste the copied code over it.</li>
   <li>Tap the blue <b>Web Page</b> in that action and choose <b>Shortcut Input</b>.</li>
-  <li>Add the action <b>Open URLs</b>. It should read <b>Open JavaScript Result</b>; if not, tap its blue word and choose <b>JavaScript Result</b>.</li>
-  <li>Tap <b>Done</b>. On a page with no recipe, the Consolidator opens and says why.</li>
+  <li>Tap <b>Done</b>. Sending opens the Consolidator in the same tab (<b>‹</b> goes back to the recipe). On a page with no recipe, it says why.</li>
 </ol>
 <p><textarea id="shortcut-code" readonly aria-label="Shortcut code"></textarea></p>
 <p><button id="copy-shortcut">Copy the shortcut code</button> <span id="copied-shortcut" class="dim" role="status"></span></p>
@@ -79,7 +78,7 @@
     const code = `javascript:(function(){${body}\nvar r=rcGrabRecipe();if(r.error){alert(r.error);return}var u=rcSendLink(r,${JSON.stringify(here)});var w=window.open(u,'_blank');if(!w)location.href=u})()`
     // The Shortcuts app's Run JavaScript on Web Page: always hands back a link to open,
     // the recipe or why it couldn't read one (the Consolidator shows #sendError)
-    document.getElementById('shortcut-code').value = `${body}\nvar r = rcGrabRecipe();\ncompletion(r.error ? ${JSON.stringify(here)} + '#sendError=' + encodeURIComponent(r.error) : rcSendLink(r, ${JSON.stringify(here)}));\n`
+    document.getElementById('shortcut-code').value = `${body}\nvar r = rcGrabRecipe();\nvar u = r.error ? ${JSON.stringify(here)} + '#sendError=' + encodeURIComponent(r.error) : rcSendLink(r, ${JSON.stringify(here)});\ncompletion(null);\nlocation.href = u;\n`
     const link = 'javascript:' + encodeURIComponent(code.slice('javascript:'.length))
     document.getElementById('bookmarklet').href = link
     document.getElementById('bookmarklet').onclick = (e) => { e.preventDefault(); alert('Drag this to your bookmarks bar, then click it on a recipe page.') }
