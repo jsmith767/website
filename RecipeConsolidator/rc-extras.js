@@ -773,10 +773,18 @@ function rcSendToSahale() {
 // --- A recipe sent from another page (the browser extension or bookmarklet, send.html) ---
 // It comes after "#add=" in the address (base64url JSON), which no server sees.
 // Only fills in the Add Recipe form: nothing is saved until the person taps Add Recipe.
+// The part of the address after #key= (Shortcuts on an iPhone may send the = as %3D)
+function rcHashValue(hash, key) {
+    const m = new RegExp('^#?' + key + '(=|%3D)', 'i').exec(hash);
+    if (!m) return null;
+    try { return decodeURIComponent(hash.slice(m[0].length)); } catch (e) { return hash.slice(m[0].length); }
+}
+
 function rcSentRecipe(hash) {
-    if (!hash.startsWith('#add=')) return null;
+    const sent = rcHashValue(hash, 'add');
+    if (sent === null) return null;
     try {
-        const b64 = hash.slice(5).replace(/-/g, '+').replace(/_/g, '/');
+        const b64 = sent.replace(/[\s=]/g, '').replace(/-/g, '+').replace(/_/g, '/');
         const bin = atob(b64 + '==='.slice((b64.length + 3) % 4));
         const r = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
         const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
@@ -797,9 +805,9 @@ function rcSentRecipe(hash) {
 
 function rcTakeSentRecipe() {
     // The iPhone shortcut sends why it couldn't read a page as #sendError=<message>
-    if (location.hash.startsWith('#sendError=')) {
-        let why = '';
-        try { why = decodeURIComponent(location.hash.slice(11)).slice(0, 200); } catch (e) {}
+    const failed = rcHashValue(location.hash, 'sendError');
+    if (failed !== null) {
+        const why = failed.slice(0, 200);
         history.replaceState(null, '', location.pathname + location.search + '#recipes');
         setActiveTab('recipes', { fromHash: true });
         showMessage(why || 'That page couldn’t be read.', 'error'); // showMessage sets text, not HTML
