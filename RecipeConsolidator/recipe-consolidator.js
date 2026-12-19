@@ -6825,44 +6825,30 @@ function setAddRecipeMode(mode) {
     }
 }
 
+// Photos are read on the Sahale server (shopping.sahale.org, the local vision model; Dec 18),
+// so only for people signed in there
 async function checkServerStatus() {
     const banner = document.getElementById('serverStatusBanner');
-    const extractBtn = document.getElementById('extractImageBtn');
     if (!banner) return;
-
-    banner.style.display = 'flex';
-    banner.style.background = '#f8f6f2';
-    banner.style.color = '#6a6a6a';
-    banner.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Checking extraction server…';
-
+    banner.style.display = 'none';
     try {
-        const res = await fetch(RECIPE_SERVER_HEALTH_URL, { signal: AbortSignal.timeout(3000) });
-        if (res.ok) {
-            banner.style.background = '#e8f5e9';
-            banner.style.color = '#2e7d32';
-            banner.innerHTML = '<i class="fas fa-circle" style="font-size:8px;"></i> Extraction server is running';
-            setTimeout(() => { banner.style.display = 'none'; }, 2500);
-        } else {
-            showServerOfflineBanner(banner);
+        const res = await rcSahaleFetch('/api/rc/me');
+        if (res.ok) return;
+    } catch (e) {
+        if (!e.signedOut) {
+            rcPhotoBanner(banner, 'Reading photos needs a connection to the Sahale server, which isn\'t answering right now.');
+            return;
         }
-    } catch {
-        showServerOfflineBanner(banner);
     }
+    rcPhotoBanner(banner, 'Reading recipe photos is for people signed in. <a href="#" onclick="rcSignIn(); return false;">Sign in</a>, then try again.');
 }
 
-function showServerOfflineBanner(banner) {
-    const extractBtn = document.getElementById('extractImageBtn');
+function rcPhotoBanner(banner, html) {
     banner.style.display = 'flex';
     banner.style.background = '#fff8e1';
     banner.style.color = '#7a5c00';
     banner.style.border = '1px solid #ffe082';
-    banner.innerHTML = `
-        <i class="fas fa-plug" style="flex-shrink:0;"></i>
-        <span>
-            Extraction server is offline — images can't be processed right now.
-            Start it with: <code style="background:#f5e9c0; padding:1px 5px; border-radius:3px;">python3 RecipeConsolidator/server.py</code>
-        </span>`;
-    if (extractBtn) extractBtn.disabled = true;
+    banner.innerHTML = `<i class="fas fa-info-circle" style="flex-shrink:0;"></i><span>${html}</span>`;
 }
 
 function handleImageDrop(event) {
@@ -6912,34 +6898,43 @@ async function extractRecipeFromImage() {
     const statusEl = document.getElementById('imageExtractStatus');
     const extractBtn = document.getElementById('extractImageBtn');
     extractBtn.disabled = true;
-    extractBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Extracting…';
-    statusEl.textContent = '';
+    extractBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Reading…';
+    statusEl.textContent = 'Reading the photo on the Sahale server. This usually takes 10 to 30 seconds.';
 
     try {
-        // Resize image client-side to keep payload reasonable (max 1200px)
-        const resizedBlob = await resizeImage(pendingImageFile, 1200);
+        // Small enough to send quickly, big enough for cookbook print
+        const blob = await resizeImage(pendingImageFile, 1800, 'image/jpeg');
+        const image = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(r.result);
+            r.onerror = () => reject(new Error("Couldn't open that photo."));
+            r.readAsDataURL(blob);
+        });
+        const started = await rcSahaleFetch('/api/rc/read-photo', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ image }) });
+        const first = await started.json().catch(() => ({}));
+        if (!started.ok) throw new Error(first.error || 'The server couldn\'t take that photo.');
 
-        const formData = new FormData();
-        formData.append('image', resizedBlob, pendingImageFile.name);
+        // Read in the background; ask how it's going (up to 4 minutes, if others are using the server)
+        let done = null;
+        for (let i = 0; i < 120 && !done; i++) {
+            await new Promise(r => setTimeout(r, 2000));
+            const res = await rcSahaleFetch('/api/rc/read-photo/' + encodeURIComponent(first.token));
+            const job = await res.json().catch(() => ({}));
+            if (!res.ok || job.status === 'failed') throw new Error(job.error || 'I couldn\'t read that photo.');
+            if (job.status === 'done') done = job.recipe;
+        }
+        if (!done) throw new Error('That took too long. Try again in a minute.');
 
-        const response = await fetch(RECIPE_SERVER_URL, { method: 'POST', body: formData });
-        const data = await response.json();
-
-        if (!response.ok) throw new Error(data.error || 'Server error');
-
-        fillRecipeFormFromExtraction(data);
+        fillRecipeFormFromExtraction(done);
         setAddRecipeMode('text');
         statusEl.textContent = '';
-        showMessage('Recipe extracted — review the fields below and click Add Recipe', 'success');
+        showMessage('Recipe read from the photo. Check the fields below, then click Add Recipe', 'success');
     } catch (err) {
-        if (err.message.includes('fetch') || err.message.includes('network') || err.message.includes('Failed')) {
-            statusEl.innerHTML = '<span style="color:#c62828;"><i class="fas fa-exclamation-circle"></i> Could not reach the extraction server. Is <code>server.py</code> running on port 8001?</span>';
-        } else {
-            statusEl.innerHTML = `<span style="color:#c62828;"><i class="fas fa-exclamation-circle"></i> ${escapeHtml(err.message)}</span>`;
-        }
+        const msg = err.signedOut ? 'Reading photos is for people signed in. Sign in, then try again.' : err.message;
+        statusEl.innerHTML = `<span style="color:#c62828;"><i class="fas fa-exclamation-circle"></i> ${escapeHtml(msg)}</span>`;
     } finally {
         extractBtn.disabled = false;
-        extractBtn.innerHTML = '<i class="fas fa-magic"></i> Extract Recipe';
+        extractBtn.innerHTML = '<i class="fas fa-magic"></i> Read Recipe';
     }
 }
 
@@ -6948,10 +6943,12 @@ function fillRecipeFormFromExtraction(data) {
     const nameInput = document.getElementById('recipeName');
     if (nameInput && data.name) nameInput.value = data.name;
 
-    // Store servings separately; keep description clean
-    if (data.servings) window._pendingRecipeServings = data.servings;
+    const servingsInput = document.getElementById('recipeServings');
+    if (servingsInput && data.servings) servingsInput.value = data.servings;
+    else if (data.servings) window._pendingRecipeServings = data.servings;
+    // The book or site it came from goes under the description, so it's credited
     const aboutInput = document.getElementById('recipeAbout');
-    if (aboutInput) aboutInput.value = data.description || '';
+    if (aboutInput) aboutInput.value = [data.description, data.source ? `From ${data.source}` : ''].filter(Boolean).join('\n\n');
 
     // Instructions
     const instrInput = document.getElementById('recipeInstructions');
@@ -6960,8 +6957,8 @@ function fillRecipeFormFromExtraction(data) {
     // Build ingredient text for the parser
     if (Array.isArray(data.ingredients) && data.ingredients.length > 0) {
         const lines = data.ingredients.map(ing => {
-            const parts = [ing.quantity, ing.unit, ing.ingredient, ing.preparation].filter(Boolean);
-            return parts.join(' ');
+            const parts = [ing.quantity, ing.unit, ing.ingredient].filter(Boolean);
+            return parts.join(' ') + (ing.preparation ? ', ' + ing.preparation : '');
         });
         const recipeInput = document.getElementById('recipeInput');
         if (recipeInput) recipeInput.value = lines.join('\n');
@@ -6979,17 +6976,18 @@ function fillRecipeFormFromExtraction(data) {
     }
 }
 
-function resizeImage(file, maxPx) {
+function resizeImage(file, maxPx, type) {
     return new Promise((resolve) => {
         const img = new Image();
         const url = URL.createObjectURL(file);
         img.onload = () => {
             URL.revokeObjectURL(url);
             let { width, height } = img;
-            if (width <= maxPx && height <= maxPx) {
+            if (width <= maxPx && height <= maxPx && (!type || file.type === type)) {
                 resolve(file);
                 return;
             }
+            if (width <= maxPx && height <= maxPx) maxPx = Math.max(width, height);
             const scale = Math.min(maxPx / width, maxPx / height);
             width = Math.round(width * scale);
             height = Math.round(height * scale);
@@ -6997,7 +6995,7 @@ function resizeImage(file, maxPx) {
             canvas.width = width;
             canvas.height = height;
             canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-            canvas.toBlob(resolve, file.type || 'image/jpeg', 0.88);
+            canvas.toBlob(resolve, type || file.type || 'image/jpeg', 0.88);
         };
         img.src = url;
     });

@@ -1099,8 +1099,8 @@
                 <button class="rc-mode-btn active" id="modeBtnText" onclick="setAddRecipeMode('text')">
                     <i class="fas fa-keyboard"></i> Paste Text
                 </button>
-                <button class="rc-mode-btn rc-dev-only-inline" id="modeBtnImage" onclick="setAddRecipeMode('image')">
-                    <i class="fas fa-camera"></i> From Image
+                <button class="rc-mode-btn" id="modeBtnImage" onclick="setAddRecipeMode('image')">
+                    <i class="fas fa-camera"></i> From a Photo
                 </button>
             </div>
 
@@ -1111,8 +1111,8 @@
                     <input type="file" id="recipeImageInput" accept="image/*" style="display:none" onchange="handleImageSelect(event)">
                     <div id="imageDropPrompt">
                         <i class="fas fa-image" style="font-size: 36px; color: #d48247; margin-bottom: 12px;"></i>
-                        <p style="font-size: 15px; font-weight: 500; color: #2c2c2c; margin: 0 0 6px;">Drop a photo here or click to browse</p>
-                        <p style="font-size: 13px; color: #6a6a6a; margin: 0;">Works with cookbook pages, recipe cards, screenshots</p>
+                        <p style="font-size: 15px; font-weight: 500; color: #2c2c2c; margin: 0 0 6px;">Take or choose a photo of a recipe</p>
+                        <p style="font-size: 13px; color: #6a6a6a; margin: 0;">Cookbook pages, recipe cards, handwriting, screenshots. Read on the Sahale server; the photo isn't kept.</p>
                     </div>
                     <div id="imagePreviewWrap" style="display: none;">
                         <img id="imagePreview" style="max-height: 220px; max-width: 100%; border-radius: 6px; object-fit: contain;">
@@ -1121,7 +1121,7 @@
                 </div>
                 <div style="margin-top: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                     <button class="btn" id="extractImageBtn" onclick="extractRecipeFromImage()" style="display: none;">
-                        <i class="fas fa-magic"></i> Extract Recipe
+                        <i class="fas fa-magic"></i> Read Recipe
                     </button>
                     <button class="btn btn-secondary" id="clearImageBtn" onclick="clearImageUpload()" style="display: none;">
                         <i class="fas fa-times"></i> Clear
@@ -1592,7 +1592,7 @@
     </div>
 
     <script src="rc-search.js?v=20261212"></script>
-    <script src="recipe-consolidator.js?v=20261212"></script>
+    <script src="recipe-consolidator.js?v=20261218a"></script>
     <script src="rc-plan.js?v=20261215b"></script>
     <script src="rc-trip.js?v=20261212"></script>
     <script src="rc-extras.js?v=20261216a"></script>
