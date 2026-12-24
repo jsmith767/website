@@ -19,7 +19,7 @@ function rcOpenAbout() {
                 ${trip
                     ? '<li><strong>Trip mode</strong> (you\'re in it): each recipe shows calories, weight and calories per gram; the plan shows calories, food weight and water per person per day; Shop has a pack-by-day list.</li>'
                     : '<li><strong>Trip mode</strong> for backpacking: switch in the ⋯ menu to see calories, weight and water per person per day, and a pack-by-day list.</li>'}
-                <li><strong>Share a recipe</strong> with Julian: tick <strong>Also share this recipe with Julian</strong> when you add one, or use the Share button in any recipe. It may be added to the library everyone starts with. Share ingredients freely; for steps, use your own words or link to the original.</li>
+                <li><strong>Share a recipe:</strong> leave <strong>Share with the Recipe Consolidator</strong> ticked when you add one, or use the Share button in any recipe. Shared recipes, with their steps, are only for people who sign in. Add the link or name the book, so it's credited.</li>
                 <li><strong>Install it</strong> like an app: in Safari tap Share → Add to Home Screen (on Android, the ⋯ menu). It then works offline too.</li>
             </ol>
 
@@ -36,7 +36,7 @@ function rcOpenAbout() {
             </ul>
 
             <h3>Credits</h3>
-            <p>Many recipes come from <strong>Ava and Charlie's Digital Cookbook</strong> (tap their chip to see them). Recipes from websites and books have steps written in our own words, with a link to the original. Made by <a href="../index.html">Julian Smith</a>.</p>
+            <p>Many recipes come from <strong>Ava and Charlie's Digital Cookbook</strong> (tap their chip to see them). The example recipes from websites and books have steps written in our own words, with a link to the original where there is one. Made by <a href="../index.html">Julian Smith</a>.</p>
         </div>
         <div class="rc-sheet-actions">
             <button class="btn" onclick="rcClosePicker()">Got it</button>
@@ -165,7 +165,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // "Share with the Recipe Consolidator" when saving a recipe (Julian, Dec 15).
 // Ticked by default. Signed in (Sahale people): shared with everyone at once.
 // Not signed in: the recipe is emailed to Julian, with a link that opens it
-// ready to add, and shows for everyone once he's added it. Signing in is
+// ready to add, and shows for signed-in people once he's added it. Signing in is
 // offered as a link under the box, never as a popup.
 // ----------------------------
 
@@ -200,7 +200,7 @@ function rcShareRecipe(recipe) {
     recipe.sahale = 'sent'; // emailed: not shared again if this device signs in later
     saveRecipes();
     rcEmailRecipe(recipe).then(
-        () => showMessage("Saved. It'll show for everyone once it's checked.", 'success'),
+        () => showMessage("Saved. It'll show for people who sign in once it's checked.", 'success'),
         () => { recipe.sahale = undefined; saveRecipes(); showMessage("Saved, but sharing didn't go through. Try Share on it again later.", 'error'); }
     );
 }
@@ -588,8 +588,8 @@ function rcShareHint() {
     const hint = document.getElementById('rcSahaleShareHint');
     if (!hint) return;
     const state = typeof rcSahale !== 'undefined' ? rcSahale.state : 'unknown';
-    if (state === 'in') { hint.textContent = 'Everyone who uses it will see this recipe. Untick to keep it just for you.'; return; }
-    hint.innerHTML = 'Everyone who uses it will see this recipe once it\'s checked. Untick to keep it just for you.'
+    if (state === 'in') { hint.textContent = 'Everyone who signs in will see this recipe, steps and all. Untick to keep it just for you.'; return; }
+    hint.innerHTML = 'The people who sign in will see this recipe once it\'s checked. Untick to keep it just for you.'
         + (state === 'out' ? ' <a href="#" onclick="rcSignIn(); return false;">Sign in</a> to add it right away.' : '');
 }
 function rcSignIn() { location.href = RC_SAHALE_API + '/signin?to=' + encodeURIComponent(location.href); }
@@ -632,34 +632,32 @@ function rcSahaleChipClick() {
     if (rcSahale.state === 'in') {
         rcSyncNow();
         rcLoadSahaleRecipes().catch(() => {});
-    } else rcLoadPublicRecipes().catch(() => {});
+    } else if (rcSahale.state === 'out') rcDropPublicRecipes();
 })();
 
-// Not signed in: the shared recipes still come to this device (Dec 15), each
-// once, so one they delete stays deleted. Signed in, the server does this.
+// Shared recipes keep their steps as written, so they're for signed-in people only
+// (Julian, Dec 24); signed out, there are the starter recipes, in our own words.
+// From Dec 15 to 24 they also came to devices that never signed in: take those
+// copies off again (signing in brings them back). A device that has been signed
+// in keeps its library, so a login that ran out never loses anything.
 const RC_PUBLIC_SEEN_KEY = 'recipeConsolidator_sharedSeen';
-async function rcLoadPublicRecipes() {
-    const res = await fetch(RC_SAHALE_API + '/api/rc/public', { credentials: 'omit', redirect: 'manual', cache: 'no-store' });
-    if (!res.ok) return; // not reachable without signing in yet, or offline
-    const shared = (await res.json()).recipes || [];
+function rcDropPublicRecipes() {
+    if (rcSyncState().who) return;
     let seen;
-    try { seen = new Set(JSON.parse(localStorage.getItem(RC_PUBLIC_SEEN_KEY)) || []); } catch (e) { seen = new Set(); }
-    const have = new Set(recipes.map(r => rcNameKey(r.name)));
-    let added = 0;
-    for (const s of shared) {
-        if (seen.has(s.id)) continue;
-        seen.add(s.id);
-        if (!s.recipe || !s.recipe.name || have.has(rcNameKey(s.recipe.name))) continue;
-        recipes.push({ ...s.recipe, id: Date.now() + Math.random(), sahale: 'from-sahale', sahaleId: s.id });
-        have.add(rcNameKey(s.recipe.name));
-        added++;
+    try { seen = new Set(JSON.parse(localStorage.getItem(RC_PUBLIC_SEEN_KEY)) || []); } catch (e) { return; }
+    if (!seen.size) return;
+    const drop = new Set(recipes.filter(r => r.sahale === 'from-sahale' && seen.has(r.sahaleId)).map(r => r.id));
+    if (drop.size) {
+        for (const day of Object.values(mealPlan || {})) {
+            for (const meal of Object.keys(day || {})) if (Array.isArray(day[meal])) day[meal] = day[meal].filter(id => !drop.has(id));
+        }
+        drop.forEach(id => { delete recipeMultipliers[id]; });
+        for (const f of ['saveMealPlan', 'saveRecipeMultipliers']) {
+            try { if (typeof window[f] === 'function') window[f](); } catch (e) { console.error(f, e); }
+        }
+        rcUseLibrary(recipes.filter(r => !drop.has(r.id)));
     }
-    try { localStorage.setItem(RC_PUBLIC_SEEN_KEY, JSON.stringify([...seen])); } catch (e) {}
-    if (!added) return;
-    saveRecipes();
-    for (const f of ['consolidateIngredients', 'updateRecipeList', 'updateTagFilters', 'updateTabBadges']) {
-        try { if (typeof window[f] === 'function') window[f](); } catch (e) { console.error(f, e); }
-    }
+    try { localStorage.removeItem(RC_PUBLIC_SEEN_KEY); } catch (e) {}
 }
 
 // ----------------------------
