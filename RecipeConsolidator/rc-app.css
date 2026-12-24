@@ -344,8 +344,6 @@ html { -webkit-text-size-adjust: 100%; }
 body.rc-dev .rc-dev-only { display: flex !important; }
 .rc-dev-only-inline { display: none !important; }
 body.rc-dev .rc-dev-only-inline { display: inline-flex !important; }
-/* With only one way to add a recipe, the mode switch is just noise */
-body:not(.rc-dev) .rc-add-mode-toggle { display: none; }
 .rc-lock-badge, .rc-unlock-badge { font-size: 11px; padding: 1px 8px; }
 
 /* ---------- Plan ---------- */
