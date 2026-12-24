@@ -2321,6 +2321,7 @@ function confirmIngredientReview() {
             recipe.servings = window._pendingRecipeServings;
         }
         window._pendingRecipeServings = null;
+        clearImageUpload(); // this recipe's photos are done with
 
         recipes.push(recipe);
 
@@ -6800,7 +6801,10 @@ async function submitAccessKey() {
         btn.textContent = 'Unlock';
     }
 }
-let pendingImageFile = null;
+// Photos waiting to be read, in page order: a recipe can run over several (Dec 23)
+let pendingImages = []; // { file, url }
+let readingImages = false;
+const MAX_RECIPE_PHOTOS = 4; // same as the server's (cairn, src/recipe-reader.js)
 
 function setAddRecipeMode(mode) {
     const imageSection = document.getElementById('imageUploadSection');
@@ -6854,65 +6858,83 @@ function rcPhotoBanner(banner, html) {
 function handleImageDrop(event) {
     event.preventDefault();
     document.getElementById('imageDropZone').classList.remove('drag-over');
-    const file = event.dataTransfer.files[0];
-    if (file && file.type.startsWith('image/')) loadImagePreview(file);
+    addRecipePhotos(event.dataTransfer.files);
 }
 
 function handleImageSelect(event) {
-    const file = event.target.files[0];
-    if (file) loadImagePreview(file);
+    addRecipePhotos(event.target.files);
+    event.target.value = ''; // so the same photo can be picked again after removing it
 }
 
-function loadImagePreview(file) {
-    pendingImageFile = file;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-        document.getElementById('imagePreview').src = e.target.result;
-        document.getElementById('imagePreviewName').textContent = file.name;
-        document.getElementById('imageDropPrompt').style.display = 'none';
-        document.getElementById('imagePreviewWrap').style.display = 'block';
-        const extractBtn = document.getElementById('extractImageBtn');
-        extractBtn.style.display = 'inline-flex';
-        extractBtn.disabled = false;
-        document.getElementById('clearImageBtn').style.display = 'inline-flex';
-        document.getElementById('imageExtractStatus').textContent = '';
-    };
-    reader.readAsDataURL(file);
+function addRecipePhotos(files) {
+    if (readingImages) return;
+    const photos = [...files].filter(f => f.type.startsWith('image/'));
+    const room = MAX_RECIPE_PHOTOS - pendingImages.length;
+    pendingImages.push(...photos.slice(0, room).map(file => ({ file, url: URL.createObjectURL(file) })));
+    renderRecipePhotos();
+    if (photos.length > room) document.getElementById('imageExtractStatus').textContent = `Up to ${MAX_RECIPE_PHOTOS} photos for one recipe, so the rest were left out.`;
+}
+
+function removeRecipePhoto(index) {
+    if (readingImages) return;
+    pendingImages.splice(index, 1).forEach(p => URL.revokeObjectURL(p.url));
+    renderRecipePhotos();
 }
 
 function clearImageUpload() {
-    pendingImageFile = null;
-    document.getElementById('recipeImageInput').value = '';
-    document.getElementById('imagePreview').src = '';
-    document.getElementById('imagePreviewName').textContent = '';
-    document.getElementById('imageDropPrompt').style.display = 'block';
-    document.getElementById('imagePreviewWrap').style.display = 'none';
-    document.getElementById('extractImageBtn').style.display = 'none';
-    document.getElementById('clearImageBtn').style.display = 'none';
+    if (readingImages) return;
+    pendingImages.forEach(p => URL.revokeObjectURL(p.url));
+    pendingImages = [];
+    renderRecipePhotos();
+}
+
+function renderRecipePhotos() {
+    const n = pendingImages.length;
+    document.getElementById('imageDropZone').style.display = n ? 'none' : '';
+    const list = document.getElementById('recipePhotoList');
+    list.style.display = n ? 'flex' : 'none';
+    list.innerHTML = pendingImages.map((p, i) => `
+        <div class="rc-photo">
+            <img src="${p.url}" alt="Photo ${i + 1}">
+            <span class="rc-photo-number">${i + 1}</span>
+            <button type="button" class="rc-photo-remove" onclick="removeRecipePhoto(${i})" aria-label="Remove photo ${i + 1}"><i class="fas fa-times"></i></button>
+        </div>`).join('') + (n < MAX_RECIPE_PHOTOS ? `
+        <button type="button" class="rc-photo-add" onclick="document.getElementById('recipeImageInput').click()">
+            <i class="fas fa-plus"></i><span>Add another page</span>
+        </button>` : '');
+    document.getElementById('extractImageBtn').style.display = n ? 'inline-flex' : 'none';
+    document.getElementById('clearImageBtn').style.display = n ? 'inline-flex' : 'none';
     document.getElementById('imageExtractStatus').textContent = '';
 }
 
 async function extractRecipeFromImage() {
-    if (!pendingImageFile) return;
+    if (!pendingImages.length || readingImages) return;
+    const many = pendingImages.length > 1;
 
     const statusEl = document.getElementById('imageExtractStatus');
     const extractBtn = document.getElementById('extractImageBtn');
+    readingImages = true;
     extractBtn.disabled = true;
     extractBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Reading…';
-    statusEl.textContent = 'Reading the photo on the Sahale server. This usually takes 10 to 30 seconds.';
+    statusEl.textContent = `Reading the ${many ? 'photos' : 'photo'} on the Sahale server. This usually takes 10 to 30 seconds.`;
 
     try {
-        // Small enough to send quickly, big enough for cookbook print
-        const blob = await resizeImage(pendingImageFile, 1800, 'image/jpeg');
-        const image = await new Promise((resolve, reject) => {
-            const r = new FileReader();
-            r.onload = () => resolve(r.result);
-            r.onerror = () => reject(new Error("Couldn't open that photo."));
-            r.readAsDataURL(blob);
-        });
-        const started = await rcSahaleFetch('/api/rc/read-photo', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ image }) });
+        const images = [];
+        for (const [i, photo] of pendingImages.entries()) {
+            // Small enough to send quickly, big enough for cookbook print
+            const blob = await resizeImage(photo.file, 1800, 'image/jpeg').catch(() => null);
+            if (!blob) throw new Error(`This browser can't open ${many ? 'photo ' + (i + 1) : 'that photo'}. Try a JPEG or a screenshot of it.`);
+            images.push(await new Promise((resolve, reject) => {
+                const r = new FileReader();
+                r.onload = () => resolve(r.result);
+                r.onerror = () => reject(new Error("Couldn't open that photo."));
+                r.readAsDataURL(blob);
+            }));
+        }
+        const started = await rcSahaleFetch('/api/rc/read-photo', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ images }) });
+        if (started.status === 413) throw new Error('Those photos are too big to send together. Try fewer.');
         const first = await started.json().catch(() => ({}));
-        if (!started.ok) throw new Error(first.error || 'The server couldn\'t take that photo.');
+        if (!started.ok) throw new Error(first.error || 'The server couldn\'t take that.');
 
         // Read in the background; ask how it's going (up to 4 minutes, if others are using the server)
         let done = null;
@@ -6920,7 +6942,7 @@ async function extractRecipeFromImage() {
             await new Promise(r => setTimeout(r, 2000));
             const res = await rcSahaleFetch('/api/rc/read-photo/' + encodeURIComponent(first.token));
             const job = await res.json().catch(() => ({}));
-            if (!res.ok || job.status === 'failed') throw new Error(job.error || 'I couldn\'t read that photo.');
+            if (!res.ok || job.status === 'failed') throw new Error(job.error || 'I couldn\'t read that.');
             if (job.status === 'done') done = job.recipe;
         }
         if (!done) throw new Error('That took too long. Try again in a minute.');
@@ -6928,11 +6950,12 @@ async function extractRecipeFromImage() {
         fillRecipeFormFromExtraction(done);
         setAddRecipeMode('text');
         statusEl.textContent = '';
-        showMessage('Recipe read from the photo. Check the fields below, then click Add Recipe', 'success');
+        showMessage(`Recipe read from the ${many ? 'photos' : 'photo'}. Check the fields below, then click Add Recipe`, 'success');
     } catch (err) {
         const msg = err.signedOut ? 'Reading photos is for people signed in. Sign in, then try again.' : err.message;
         statusEl.innerHTML = `<span style="color:#c62828;"><i class="fas fa-exclamation-circle"></i> ${escapeHtml(msg)}</span>`;
     } finally {
+        readingImages = false;
         extractBtn.disabled = false;
         extractBtn.innerHTML = '<i class="fas fa-magic"></i> Read Recipe';
     }
@@ -6977,7 +7000,7 @@ function fillRecipeFormFromExtraction(data) {
 }
 
 function resizeImage(file, maxPx, type) {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
         const img = new Image();
         const url = URL.createObjectURL(file);
         img.onload = () => {
@@ -6996,6 +7019,10 @@ function resizeImage(file, maxPx, type) {
             canvas.height = height;
             canvas.getContext('2d').drawImage(img, 0, 0, width, height);
             canvas.toBlob(resolve, type || file.type || 'image/jpeg', 0.88);
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('not an image this browser opens'));
         };
         img.src = url;
     });

@@ -1057,7 +1057,7 @@
             .rc-workflow-tabs .container { padding: 0 5%; }
         }
     </style>
-    <link rel="stylesheet" href="rc-app.css?v=20261223">
+    <link rel="stylesheet" href="rc-app.css?v=20261223b">
 </head>
 <body class="rc-body">
     <header class="rc-appbar">
@@ -1108,17 +1108,14 @@
             <div id="imageUploadSection" style="display: none; margin-bottom: 20px;">
                 <div id="serverStatusBanner" style="display: none; margin-bottom: 14px; padding: 10px 14px; border-radius: 6px; font-size: 13px; display: flex; align-items: center; gap: 10px;"></div>
                 <div id="imageDropZone" class="rc-drop-zone" onclick="document.getElementById('recipeImageInput').click()" ondragover="event.preventDefault(); this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="handleImageDrop(event)">
-                    <input type="file" id="recipeImageInput" accept="image/*" style="display:none" onchange="handleImageSelect(event)">
+                    <input type="file" id="recipeImageInput" accept="image/*" multiple style="display:none" onchange="handleImageSelect(event)">
                     <div id="imageDropPrompt">
                         <i class="fas fa-image" style="font-size: 36px; color: #d48247; margin-bottom: 12px;"></i>
-                        <p style="font-size: 15px; font-weight: 500; color: #2c2c2c; margin: 0 0 6px;">Take or choose a photo of a recipe</p>
-                        <p style="font-size: 13px; color: #6a6a6a; margin: 0;">Cookbook pages, recipe cards, handwriting, screenshots. Read on the Sahale server; the photo isn't kept.</p>
-                    </div>
-                    <div id="imagePreviewWrap" style="display: none;">
-                        <img id="imagePreview" style="max-height: 220px; max-width: 100%; border-radius: 6px; object-fit: contain;">
-                        <p id="imagePreviewName" style="margin: 8px 0 0; font-size: 13px; color: #6a6a6a;"></p>
+                        <p style="font-size: 15px; font-weight: 500; color: #2c2c2c; margin: 0 0 6px;">Take or choose photos of a recipe</p>
+                        <p style="font-size: 13px; color: #6a6a6a; margin: 0;">Cookbook pages, recipe cards, handwriting, screenshots. Up to 4 photos if it runs over several pages. Read on the Sahale server; the photos aren't kept.</p>
                     </div>
                 </div>
+                <div id="recipePhotoList" class="rc-photos" style="display: none;" ondragover="event.preventDefault()" ondrop="handleImageDrop(event)"></div>
                 <div style="margin-top: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                     <button class="btn" id="extractImageBtn" onclick="extractRecipeFromImage()" style="display: none;">
                         <i class="fas fa-magic"></i> Read Recipe
@@ -1592,7 +1589,7 @@
     </div>
 
     <script src="rc-search.js?v=20261212"></script>
-    <script src="recipe-consolidator.js?v=20261218a"></script>
+    <script src="recipe-consolidator.js?v=20261223b"></script>
     <script src="rc-plan.js?v=20261215b"></script>
     <script src="rc-trip.js?v=20261212"></script>
     <script src="rc-extras.js?v=20261216a"></script>
