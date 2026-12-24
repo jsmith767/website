@@ -1057,7 +1057,7 @@
             .rc-workflow-tabs .container { padding: 0 5%; }
         }
     </style>
-    <link rel="stylesheet" href="rc-app.css?v=20261223b">
+    <link rel="stylesheet" href="rc-app.css?v=20261224">
 </head>
 <body class="rc-body">
     <header class="rc-appbar">
@@ -1294,6 +1294,10 @@
         <div class="rc-view active" id="view-recipes">
         <div id="section-recipes" class="rc-section-anchor"></div>
         <div class="rc-card">
+            <div class="rc-sign-in-line" id="rcSignInLine" hidden>
+                <span id="rcSignInText"></span>
+                <button class="btn" type="button" onclick="rcSignIn()"><i class="fas fa-sign-in-alt"></i> Sign in</button>
+            </div>
             <!-- Card header: title + sort + actions menu -->
             <div class="rc-view-header">
                 <h2>Recipes</h2>
@@ -1592,7 +1596,7 @@
     <script src="recipe-consolidator.js?v=20261223b"></script>
     <script src="rc-plan.js?v=20261215b"></script>
     <script src="rc-trip.js?v=20261212"></script>
-    <script src="rc-extras.js?v=20261224"></script>
+    <script src="rc-extras.js?v=20261224b"></script>
     <script src="rc-filters.js?v=20261212"></script>
 </body>
 </html>

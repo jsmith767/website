@@ -554,8 +554,16 @@ function rcRenderSahaleChip() {
     rcShareHint();
     const chip = document.getElementById('rcSahaleChip');
     if (!chip) return;
-    let sahalePerson = false;
-    try { sahalePerson = localStorage.getItem(RC_SAHALE_KEY) === '1' || !!rcSyncState().who; } catch (e) {}
+    // Signed out: a clear button at the top and a line above the recipes, for everyone (Julian, Dec 24)
+    const signedOut = rcSahale.state === 'out';
+    chip.classList.toggle('is-sign-in', signedOut);
+    const line = document.getElementById('rcSignInLine');
+    if (line) {
+        line.hidden = !signedOut;
+        document.getElementById('rcSignInText').textContent = rcSyncState().who
+            ? 'You\'re signed out, so your recipes aren\'t syncing.'
+            : 'These are example recipes. Part of Sahale? Sign in for everyone\'s shared recipes.';
+    }
     if (rcSahale.state === 'in') {
         chip.hidden = false;
         chip.innerHTML = `<i class="fas ${rcSahale.error ? 'fa-exclamation-circle' : 'fa-cloud'}"></i><span class="rc-hide-narrow"> ${rcEscape(rcSahale.name || 'Sahale')}</span>`;
@@ -566,9 +574,9 @@ function rcRenderSahaleChip() {
         }
         const button = document.getElementById('rcSahaleSend');
         if (button) button.style.display = '';
-    } else if (rcSahale.state === 'out' && sahalePerson) {
+    } else if (signedOut) {
         chip.hidden = false;
-        chip.innerHTML = '<i class="fas fa-sign-in-alt"></i><span class="rc-hide-narrow"> Sign in</span>';
+        chip.innerHTML = '<i class="fas fa-sign-in-alt"></i><span>Sign in</span>';
         chip.title = 'Sign in to share recipes right away and sync them to your other devices';
     } else if (rcSahale.state === 'not-listed') {
         chip.hidden = false;
