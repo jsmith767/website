@@ -887,3 +887,36 @@ html.rc-trip-mode {
 .rc-send-hint { margin: 0 0 .75rem; padding: .5rem .75rem; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--ink); font-size: .9rem; }
 .rc-send-hint a { color: var(--accent-ink); font-weight: 600; }
 .rc-send-hint i { color: var(--accent); margin-right: .3rem; }
+
+/* Choices, linked recipes and pictures (Dec 25) */
+.rc-or { color: var(--muted); font-weight: 400; }
+.rc-shop-choice { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-top: 8px; font-size: 13px; color: var(--ink); }
+.rc-shop-swap { min-height: 36px; padding: 4px 14px; border: 1px solid var(--line); border-radius: 18px; background: #fff; font: inherit; color: var(--ink); cursor: pointer; }
+.rc-shop-swap.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.rc-kind { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--muted); }
+.rc-kind > span { flex-basis: 100%; }
+.rc-kind-all { min-height: 36px; padding: 4px 12px; border: 1px dashed var(--accent); border-radius: var(--radius-sm); background: none; font: inherit; color: var(--accent-ink); cursor: pointer; }
+.rc-combines { display: block; margin-top: 6px; font-size: 13px; color: var(--accent-ink); }
+.rc-combines.is-on { color: var(--muted); }
+.rc-kind-warn { display: block; margin-top: 6px; font-size: 13px; color: var(--accent-ink); }
+.rc-make-usual { min-height: 32px; padding: 4px; border: 0; background: none; font: inherit; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rc-usual-row { padding: 6px 0 10px; border-bottom: 1px solid var(--line); }
+.rc-usual-row small { display: block; margin-top: 6px; color: var(--muted); }
+.rc-fewer { margin-top: 12px; padding: 12px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--ink); font-size: 14px; }
+.rc-fewer-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; margin-top: 8px; }
+.rc-fewer-row span { flex: 1 1 220px; }
+.rc-recipe-link { padding: 0; border: 0; background: none; font: inherit; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; text-align: left; cursor: pointer; }
+.rc-in-book { color: var(--muted); font-size: 12px; }
+.rc-dish-field { display: flex; gap: 12px; align-items: center; margin-bottom: 15px; }
+.rc-dish-field small { display: block; margin-top: 4px; }
+.rc-dish-field img { width: 88px; height: 88px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--line); display: block; }
+.rc-dish-big { width: 100%; max-height: 280px; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 12px; display: block; }
+.rc-thumb { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
+.rc-pages { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+.rc-pages img { width: 64px; height: 84px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--line); display: block; }
+.rc-book-fields { display: grid; grid-template-columns: 1fr 90px; gap: 10px; }
+.rc-moved { padding: 8px 12px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent-ink); font-size: 13px; }
+#ingredientReviewModalBody { white-space: normal; }
+#ingredientReviewModalBody td { white-space: normal; }
+.rc-list-heading { display: flex; justify-content: space-between; align-items: center; min-height: 32px; margin: 14px 0 2px; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.rc-list-heading .rc-link-btn { min-height: 32px; padding: 4px 8px; font-size: 14px; letter-spacing: 0; text-transform: none; }

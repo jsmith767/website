@@ -111,13 +111,14 @@ function rcRenderScaledIngredients() {
     const chip = (v, label) => `<button class="rc-chip-btn${Math.abs(f - v) < 0.001 ? ' is-on' : ''}" onclick="rcSetScale(${v})">${label}</button>`;
     const rows = (recipe.ingredients || []).map(ing => {
         const q = Number(ing.quantity);
-        const qty = isFinite(q) && q > 0 ? rcCookQty(q * f) : '';
+        const qty = isFinite(q) && q > 0 && !rcNoAmount(ing) ? rcCookQty(q * f) : '';
         const unit = rcCookUnit(ing.unit, isFinite(q) ? q * f : 0);
         const notes = ing.notes || ing.preparation || '';
-        return `<li><span class="rc-ing-qty">${escapeHtml([qty, unit].filter(Boolean).join(' '))}</span><span class="rc-ing-name">${escapeHtml(ing.ingredient || '')}${notes ? `<small>${escapeHtml(notes)}</small>` : ''}</span></li>`;
+        return `<li><span class="rc-ing-qty">${escapeHtml([qty, unit].filter(Boolean).join(' '))}</span><span class="rc-ing-name">${rcIngredientHtml(ing, recipe)}${notes ? `<small>${escapeHtml(notes)}</small>` : ''}</span></li>`;
     }).join('');
     const inPlan = recipeMultipliers[recipe.id] || 1;
     body.innerHTML = `
+        ${rcRecipeTopHtml(recipe)}
         <div class="rc-scale">
             ${serves ? `
             <div class="rc-scale-servings">
@@ -130,6 +131,7 @@ function rcRenderScaledIngredients() {
         </div>
         ${f !== 1 ? `<p class="rc-hint">Showing ${rcCookQty(f)}× the original${serves ? ` (serves ${serves})` : ''}.</p>` : ''}
         <ul class="rc-ing-list">${rows || '<li>No ingredients listed.</li>'}</ul>
+        ${rcPagePhotosHtml(recipe)}
         <div class="rc-scale-actions">
             ${Math.abs(f - inPlan) > 0.001
                 ? `<button class="btn btn-secondary" onclick="rcApplyScale()"><i class="fas fa-shopping-basket"></i> Use ${rcCookQty(f)}× in my shopping list</button>`
@@ -614,7 +616,8 @@ function rcSahaleChipClick() {
         : `<p>Signed in as <strong>${rcEscape(rcSahale.name || '')}</strong>. Your recipes sync, so they're on any device where you sign in.</p>
            <p class="rc-muted">${rcSahale.error ? 'Not saved yet (' + rcEscape(rcSahale.error) + '); it will try again.' : when ? 'Last saved ' + rcEscape(when) + '.' : 'Saving…'}</p>
            <p class="rc-muted">The <strong>Sahale list</strong> button on Shop sends your shopping list to the shared Sahale list.</p>
-           <p><button class="btn" onclick="rcOpenSahaleRecipes()"><i class="fas fa-book-open"></i> Shared recipes${rcSahale.toOk ? ` (${rcSahale.toOk} to OK)` : ''}</button></p>`;
+           <p><button class="btn" onclick="rcOpenSahaleRecipes()"><i class="fas fa-book-open"></i> Shared recipes${rcSahale.toOk ? ` (${rcSahale.toOk} to OK)` : ''}</button></p>
+           ${rcUsualReady ? '<p><button class="btn" onclick="rcOpenUsual()"><i class="fas fa-check"></i> Your usual picks</button></p>' : ''}`;
     rcOpenPicker('Your recipes', body + `
         <div class="rc-sheet-actions">
             ${rcSahale.state === 'in' ? '<button class="btn btn-quiet" onclick="rcSyncNow(); rcClosePicker()">Save now</button>' : ''}
@@ -740,7 +743,7 @@ function rcAddSahaleRecipes(ids) {
     let added = 0;
     for (const s of rcSahaleRecipes.ok.filter(r => ids.includes(Number(r.id)))) {
         if (have.has(rcNameKey(s.recipe.name))) continue;
-        recipes.push({ ...s.recipe, id: Date.now() + Math.random(), sahale: 'from-sahale' });
+        recipes.push({ ...s.recipe, id: newRecipeId(), sahale: 'from-sahale' });
         have.add(rcNameKey(s.recipe.name));
         added++;
     }

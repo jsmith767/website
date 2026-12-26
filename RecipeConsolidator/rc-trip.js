@@ -622,7 +622,11 @@ function rcShowOpenText(modalId, titleId, bodyId, title, text) {
 const rcBaseTogglePrep = toggleRecipePreparation;
 toggleRecipePreparation = function (recipeId) {
     const r = rcRecipeById(recipeId);
-    if (r && !rcStepsLocked(r) && r.instructions) return rcShowOpenText('preparationModal', 'preparationModalTitle', 'preparationModalBody', `Preparation: ${r.name}`, r.instructions);
+    if (r && !rcStepsLocked(r) && r.instructions) {
+        rcShowOpenText('preparationModal', 'preparationModalTitle', 'preparationModalBody', `Preparation: ${r.name}`, r.instructions);
+        if (typeof rcLinkSteps === 'function') rcLinkSteps(r);
+        return;
+    }
     return rcBaseTogglePrep(recipeId);
 };
 

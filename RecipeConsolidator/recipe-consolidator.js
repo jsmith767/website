@@ -15,7 +15,21 @@ let recipes = [];
 let consolidatedIngredients = {};
 let activeRecipeIds = new Set(); // Track which recipes are active for shopping list
 let recipeMultipliers = {}; // Track multiplier for each recipe (e.g., making recipe 3x)
-let recipeSortOrder = 'name-asc'; // Default sort order
+// Never the same twice. (Date.now() + Math.random() has room for only about 4,000 fractions,
+// so adding 135 recipes at once gave a few pairs the same id: ticking one ticked both.)
+let lastRecipeId = 0;
+function newRecipeId() {
+    do lastRecipeId = Math.max(Date.now(), lastRecipeId + 1); while (recipes.some(r => r.id === lastRecipeId));
+    return lastRecipeId;
+}
+let recipeSortOrder = 'name-asc'; // Default sort order; ticked recipes are above the rest in every order (Julian, Dec 25)
+let rcTickedHidden = false;
+try { rcTickedHidden = localStorage.getItem('recipeConsolidator_tickedHidden') === '1'; } catch (e) {}
+function rcToggleTicked() {
+    rcTickedHidden = !rcTickedHidden;
+    try { localStorage.setItem('recipeConsolidator_tickedHidden', rcTickedHidden ? '1' : ''); } catch (e) {}
+    updateRecipeList();
+}
 let shoppingListSortOrder = 'alphabetical'; // Default shopping list sort order
 let activeTagFilter = 'all'; // Active tag filter (default: 'all' shows all recipes) - DEPRECATED, use selectedTagFilters
 let selectedTagFilters = new Set(); // Selected tags for filtering recipes
@@ -495,7 +509,7 @@ function loadRecipes() {
             // Load sort order
             const savedSort = localStorage.getItem('recipeConsolidator_sortOrder');
             if (savedSort) {
-                recipeSortOrder = savedSort;
+                recipeSortOrder = savedSort === 'ticked-first' ? 'name-asc' : savedSort;
             }
             
             // Migrate old recipes to include tags (no auto-tagging)
@@ -2296,7 +2310,7 @@ function confirmIngredientReview() {
     } else {
         // Create a brand-new recipe
         recipe = {
-            id: Date.now(),
+            id: newRecipeId(),
             name,
             ingredients: pendingIngredientsForReview,
             originalText,
@@ -2704,10 +2718,23 @@ function updateRecipeList() {
 
     const PAGE_SIZE = 8;
     const showAll = list.dataset.showAll === 'true';
-    const visibleRecipes = showAll ? sortedRecipes : sortedRecipes.slice(0, PAGE_SIZE);
+    // All the ticked ones first, in the chosen order, then the usual few. A search shows its
+    // best matches first instead, ticked or not, so it always finds a recipe
+    const ticked = recipeSearchQuery ? [] : sortedRecipes.filter(r => activeRecipeIds.has(r.id));
+    const tickedShown = rcTickedHidden ? 0 : ticked.length;
+    if (ticked.length) sortedRecipes = [...(rcTickedHidden ? [] : ticked), ...sortedRecipes.filter(r => !activeRecipeIds.has(r.id))];
+    const visibleRecipes = showAll ? sortedRecipes : sortedRecipes.slice(0, tickedShown + PAGE_SIZE);
     const hiddenCount = sortedRecipes.length - visibleRecipes.length;
 
-    for (const recipe of visibleRecipes) {
+    const heading = (text, button) => {
+        const h = document.createElement('div');
+        h.className = 'rc-list-heading';
+        h.innerHTML = `<span>${text}</span>${button || ''}`;
+        list.appendChild(h);
+    };
+    if (ticked.length) heading(`Ticked · ${ticked.length}`, `<button type="button" class="rc-link-btn" aria-expanded="${!rcTickedHidden}" onclick="rcToggleTicked()">${rcTickedHidden ? 'Show' : 'Hide'}</button>`);
+    for (const [index, recipe] of visibleRecipes.entries()) {
+        if (ticked.length && index === tickedShown) heading('Other recipes');
         const isActive = activeRecipeIds.has(recipe.id);
         const multiplier = recipeMultipliers[recipe.id] || 1;
         const item = document.createElement('div');
@@ -2721,7 +2748,7 @@ function updateRecipeList() {
                            onchange="toggleRecipeActive(${recipe.id})"
                            style="width: 18px; height: 18px; cursor: pointer;">
                 </label>
-                ${recipe.imageData ? `<img src="${recipe.imageData}" style="width:36px; height:36px; border-radius:4px; object-fit:cover; flex-shrink:0;">` : ''}
+                ${typeof rcThumbHtml === 'function' ? rcThumbHtml(recipe) : ''}
                 <div style="flex: 1; min-width: 0;">
                     <div class="recipe-item-name" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${recipe.name}</div>
                     <div style="font-size: 13px; color: #6a6a6a; margin-top: 2px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
@@ -5758,7 +5785,7 @@ async function loadPreloadedRecipes(opts = {}) {
         // Add imported recipes (assign new IDs to avoid conflicts)
         const newRecipeIds = [];
         newRecipes.forEach(recipe => {
-            recipe.id = Date.now() + Math.random(); // New unique ID
+            recipe.id = newRecipeId();
             recipes.push(recipe);
             newRecipeIds.push(recipe.id);
         });
@@ -5823,7 +5850,7 @@ function importRecipes(event) {
             const existingCount = recipes.length;
             const newRecipeIds = [];
             validRecipes.forEach(recipe => {
-                recipe.id = Date.now() + Math.random(); // New unique ID
+                recipe.id = newRecipeId();
                 recipes.push(recipe);
                 newRecipeIds.push(recipe.id);
             });
@@ -6969,9 +6996,10 @@ function fillRecipeFormFromExtraction(data) {
     const servingsInput = document.getElementById('recipeServings');
     if (servingsInput && data.servings) servingsInput.value = data.servings;
     else if (data.servings) window._pendingRecipeServings = data.servings;
-    // The book or site it came from goes under the description, so it's credited
+    // The book or site it came from goes in the source fields, so it's credited and other recipes in it can be found
     const aboutInput = document.getElementById('recipeAbout');
-    if (aboutInput) aboutInput.value = [data.description, data.source ? `From ${data.source}` : ''].filter(Boolean).join('\n\n');
+    if (aboutInput) aboutInput.value = data.description || '';
+    if (typeof rcFillFromPhotos === 'function') rcFillFromPhotos(data);
 
     // Instructions
     const instrInput = document.getElementById('recipeInstructions');

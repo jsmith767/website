@@ -404,7 +404,7 @@ const RC_AISLES = [
 ];
 
 const RC_CONTAINER_WORDS = ['bunch', 'head', 'package', 'can', 'jar', 'bag', 'block', 'box', 'sprig', 'handful', 'pinch', 'stalk'];
-const RC_LEADING_PREP = /^(freshly\s+)?(chopped|minced|diced|sliced|grated|crushed|shredded|squeezed|cooked|toasted|packed)\s+/i;
+const RC_LEADING_PREP = /^(freshly\s+)?(chopped|minced|diced|sliced|grated|crushed|shredded|squeezed|cooked|toasted(?! (?:sesame|rice))|packed)\s+/i;
 const RC_LEADING_SIZE = /^(large|small|medium|heaping|scant|well-stirred|of)\s+/i;
 
 /** "(8 ounce) package tempeh" -> tempeh / package / "8 ounce"; "avocados, pits removed…" -> Avocados / "pits removed…" */
@@ -550,6 +550,7 @@ function rcShopItemHtml(item) {
             <span class="rc-shop-text">
                 <span class="shopping-item-name">${escapeHtml(clean.name)}</span>
                 ${detail ? `<span class="shopping-item-sources">${escapeHtml(detail)}</span>` : ''}
+                ${rcShopChoicesHtml(item)}
             </span>
             <span class="shopping-item-quantity">${escapeHtml(qtyText)}</span>
         </label>`;
@@ -775,7 +776,7 @@ async function rcUpdateSavedStarterRecipes() {
             for (const starter of starters) {
                 const isNewSet = (starter.tags || []).includes('trail') || starter.contributor || starter.openSteps;
                 if (!isNewSet || haveNames.has(starter.name.toLowerCase())) continue;
-                recipes.push(Object.assign({}, starter, { id: Date.now() + Math.random() }));
+                recipes.push(Object.assign({}, starter, { id: newRecipeId() }));
                 changed = true;
             }
         }

@@ -12,6 +12,7 @@
 //
 // Plain functions: also loaded by node for tests (module.exports at the end).
 (function (root) {
+    const fixes = typeof module !== 'undefined' && module.exports ? require('./rc-fixes.js') : root.rcFixes;
     const UNITS = {
         tbsp: 'tbsp', tbs: 'tbsp', tbl: 'tbsp', tablespoon: 'tbsp', tablespoons: 'tbsp',
         tsp: 'tsp', teaspoon: 'tsp', teaspoons: 'tsp',
@@ -105,12 +106,25 @@
     // Every recipe's ingredients tidied; the same list back when nothing changed
     function tidyRecipes(list) {
         let changed = false;
+        // Two recipes with the same id: the second gets the next free one, the same on every device
+        const taken = new Set((list || []).map((r) => r && r.id));
+        const seen = new Set();
         const out = (list || []).map((r) => {
+            if (r && typeof r.id === 'number' && seen.has(r.id)) {
+                let id = Math.floor(r.id) + 1;
+                while (taken.has(id)) id++;
+                taken.add(id);
+                changed = true;
+                r = { ...r, id };
+            }
+            if (r && r.id !== undefined) seen.add(r.id);
             if (!r || !Array.isArray(r.ingredients)) return r;
             const ings = r.ingredients.map(tidyIngredient);
-            if (ings.every((x, i) => x === r.ingredients[i])) return r;
-            changed = true;
-            return { ...r, ingredients: ings };
+            const same = ings.every((x, i) => x === r.ingredients[i]);
+            const tidied = same ? r : { ...r, ingredients: ings };
+            const fixed = fixes ? fixes.fixRecipe(tidied) : tidied; // lines that were read wrong (rc-fixes.js)
+            if (fixed !== r) changed = true;
+            return fixed;
         });
         return changed ? out : list;
     }
@@ -133,7 +147,7 @@
             name,
             places: [
                 new Set([...name, ...(r.tags || []).flatMap(terms)]),
-                ...(r.ingredients || []).map((i) => new Set([...terms(i.ingredient), ...terms(canon ? canon(i.ingredient) : '')])),
+                ...(r.ingredients || []).flatMap((i) => [i.ingredient, ...(i.orElse || [])]).map((n) => new Set([...terms(n), ...terms(canon ? canon(n) : '')])),
                 new Set([...terms(r.sourceTitle), ...terms(r.contributor)]),
             ],
         }
@@ -162,7 +176,7 @@
         if (!want.length || !canon) return [];
         const counts = new Map();
         for (const r of list) {
-            for (const name of new Set((r.ingredients || []).map((i) => canon(i.ingredient)).filter(Boolean))) counts.set(name, (counts.get(name) || 0) + 1);
+            for (const name of new Set((r.ingredients || []).flatMap((i) => [i.ingredient, ...(i.orElse || [])]).map((n) => canon(n)).filter(Boolean))) counts.set(name, (counts.get(name) || 0) + 1);
         }
         const fits = [];
         for (const [name, count] of counts) {

@@ -1057,7 +1057,7 @@
             .rc-workflow-tabs .container { padding: 0 5%; }
         }
     </style>
-    <link rel="stylesheet" href="rc-app.css?v=20261224">
+    <link rel="stylesheet" href="rc-app.css?v=20261226">
 </head>
 <body class="rc-body">
     <header class="rc-appbar">
@@ -1144,6 +1144,16 @@
                     style="width: 160px; padding: 12px; border: 2px solid #e8e8e8; border-radius: 6px; font-size: 16px; font-family: 'Poppins', sans-serif;">
             </div>
             <input type="hidden" id="editingRecipeId" value="">
+
+            <div class="rc-dish-field">
+                <div id="rcDishPreview"></div>
+                <div>
+                    <button type="button" class="btn btn-secondary" id="rcDishButton" onclick="document.getElementById('rcDishInput').click()"><i class="fas fa-camera"></i> Add a picture of the dish</button>
+                    <small class="rc-hint" id="rcDishStatus">Optional: how it looks when it's made.</small>
+                </div>
+                <input type="file" id="rcDishInput" accept="image/*" style="display:none" onchange="rcPickDish(event)">
+            </div>
+            <div id="rcPagesKept"></div>
 
             <div class="rc-dev-only" style="margin: 5px 0; justify-content: flex-end;">
                 <button
@@ -1257,10 +1267,14 @@
                     style="width: 100%; min-height: 120px; padding: 12px; border: 2px solid #e8e8e8; border-radius: 6px; font-size: 14px; font-family: 'Poppins', sans-serif; margin-bottom: 15px; resize: vertical;"></textarea>
             </div>
             
+            <div class="rc-book-fields">
+                <label class="rc-field"><span>Book (optional)</span><input type="text" id="rcBookTitle" autocomplete="off" placeholder="The book it's from" oninput="rcBookTyped()"></label>
+                <label class="rc-field"><span>Page</span><input type="text" id="rcBookPage" autocomplete="off" inputmode="numeric" placeholder="45" oninput="rcBookTyped()"></label>
+            </div>
             <label class="rc-field rc-source-field">
                 <span>Source link (optional)</span>
                 <input type="url" id="recipeSourceUrl" inputmode="url" autocomplete="off" placeholder="https://… where the full recipe lives">
-                <small class="rc-hint">From a website or book? Paste the link here, or name the book under About, so it's credited.</small>
+                <small class="rc-hint">From a website? Paste the link here, so it's credited.</small>
             </label>
 
             <label class="rc-share-optin" id="rcSahaleShareRow">
@@ -1592,12 +1606,16 @@
         </div>
     </div>
 
-    <script src="rc-search.js?v=20261212"></script>
-    <script src="recipe-consolidator.js?v=20261223b"></script>
-    <script src="rc-plan.js?v=20261215b"></script>
-    <script src="rc-trip.js?v=20261212"></script>
-    <script src="rc-extras.js?v=20261224b"></script>
-    <script src="rc-filters.js?v=20261212"></script>
+    <script src="rc-fixes.js?v=20261226"></script>
+    <script src="rc-search.js?v=20261226"></script>
+    <script src="recipe-consolidator.js?v=20261226"></script>
+    <script src="rc-plan.js?v=20261226"></script>
+    <script src="rc-trip.js?v=20261226"></script>
+    <script src="rc-extras.js?v=20261226"></script>
+    <script src="rc-filters.js?v=20261226"></script>
+    <script src="rc-lines.js?v=20261226"></script>
+    <script src="rc-names.js?v=20261226"></script>
+    <script src="rc-more.js?v=20261226"></script>
 </body>
 </html>
 

@@ -71,7 +71,7 @@ function rcIngMatches(key, picked) {
     return key.endsWith(' ' + picked) && RC_ING_KIND.test(kind) && key !== 'green onion';
 }
 function rcRecipeIngredientKeys(r) {
-    return new Set((r.ingredients || []).map(i => rcFilterIngredientName(i.ingredient)).filter(Boolean));
+    return new Set((r.ingredients || []).flatMap(i => [i.ingredient, ...(i.orElse || [])]).map(rcFilterIngredientName).filter(Boolean));
 }
 
 const RC_FILTER_CATEGORIES = [
@@ -167,7 +167,7 @@ updateRecipeList = function () {
     try { rcFiltersBaseUpdateRecipeList(); } finally { selectedTagFilters = tags; rcCategoryTags = null; }
     rcRenderFilterBar();
     const list = document.getElementById('recipeList');
-    if (list && recipes.length && !list.querySelector('.recipe-item')) {
+    if (list && recipes.length && !list.querySelector('.recipe-item, .rc-list-heading')) {
         list.innerHTML = `<div class="rc-filter-empty">
             <p>No recipes match all of these filters.</p>
             <button class="rc-chip-btn" onclick="rcClearAllFilters()">Clear filters</button>
