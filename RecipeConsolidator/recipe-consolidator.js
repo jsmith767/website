@@ -5789,6 +5789,7 @@ async function loadPreloadedRecipes(opts = {}) {
             recipes.push(recipe);
             newRecipeIds.push(recipe.id);
         });
+        if (typeof rcTidyRecipes === 'function') recipes = rcTidyRecipes(recipes); // tidy from the first look, not the second
         
         // Don't automatically activate imported recipes - let user choose
         // activeRecipeIds is not updated, so they'll be inactive by default
@@ -5854,6 +5855,7 @@ function importRecipes(event) {
                 recipes.push(recipe);
                 newRecipeIds.push(recipe.id);
             });
+            if (typeof rcTidyRecipes === 'function') recipes = rcTidyRecipes(recipes); // tidy from the first look, not the second
             
             // Don't automatically activate imported recipes - let user choose
             // activeRecipeIds is not updated, so they'll be inactive by default
