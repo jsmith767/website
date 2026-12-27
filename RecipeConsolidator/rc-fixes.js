@@ -100,14 +100,16 @@
         'Spicy Coconut Corn Chowder': { 'ears yellow or bicolor corn': [i(5, '', 'ears of corn', 'yellow or bicolor; or 5 cups frozen corn kernels')] },
         'Thai Tuna Laab': { 'limes, juice': [i(2, '', 'limes', 'juiced')] },
         'Ginger Lemon Switchel (Laborade)': { 'drops trace mineral drops': [i(3, '', 'trace mineral drops', '3 drops')], 'drops bach rescue remedy': [i(3, '', 'Bach Rescue Remedy', '3 drops, optional')] },
+        // The dates were only a note, so they had no amount of their own (Julian, Dec 27)
+        'Raw Green Buckwheat Bowl': { 'maple syrup': [{ ...i(2, 'tablespoons', 'maple syrup', 'optional'), originalLine: '1-2 tablespoons maple syrup or 2-3 soft Medjool dates', orElse: ['2-3 soft Medjool dates'] }] },
     };
     // Something to know about a recipe that couldn't be put right, or was taken out of the list above
     const NOTES = {
         'Frozen Lime Meringue Pie': 'Needs checking: the amounts are missing. The website it came from doesn\'t show them either, so they have to come from the book.',
         'Cherry Chocolate Cheesecake': 'The cherry layer can be swapped for 125g store-bought cherry jam.',
     };
-    // The egg yolks are a real line: only while the rest of the list is stuck in their note
-    const ONLY_WITH = { 'Ina Garten’s Tiramisu': 'mascarpone' };
+    // These are real lines: only while the rest is still stuck in their note
+    const ONLY_WITH = { 'Ina Garten’s Tiramisu': 'mascarpone', 'Raw Green Buckwheat Bowl': 'Medjool' };
     const key = (s) => String(s || '').trim().toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
     const byRecipe = new Map(Object.entries(FIXES).map(([name, lines]) => [key(name), new Map(Object.entries(lines).map(([l, to]) => [key(l), to]))]));
     const notes = new Map(Object.entries(NOTES).map(([n, t]) => [key(n), t]));

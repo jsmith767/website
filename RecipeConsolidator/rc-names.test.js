@@ -68,12 +68,17 @@ test('every fix finds its line in the starter recipes, once, and stays put', () 
     if (later.has(name)) continue
     const r = tidy.find((x) => x.name === name)
     assert.ok(r, name)
-    for (const line of Object.keys(lines)) assert.ok(!r.ingredients.some((x) => x.ingredient.toLowerCase() === line && !/^egg yolks$/.test(line)), `${name}: ${line} is still there`)
+    for (const line of Object.keys(lines)) assert.ok(!r.ingredients.some((x) => x.ingredient.toLowerCase() === line && !/^(egg yolks|maple syrup)$/.test(line)), `${name}: ${line} is still there`)
   }
   assert.deepEqual(tidyRecipes(tidy), tidy)
   assert.equal(fixRecipe(starters[0]), starters[0])
   assert.equal(tidy.find((r) => /Panko Crusted/.test(r.name)).ingredients.length, 9)
   assert.equal(tidy.find((r) => /Garten/.test(r.name)).ingredients.length, 8)
+  const bowl = tidy.find((r) => r.name === 'Raw Green Buckwheat Bowl').ingredients.filter((x) => x.ingredient === 'maple syrup')
+  assert.deepEqual(bowl.map((x) => [x.quantity, x.unit, x.notes, x.orElse]), [[2, 'tablespoons', 'optional', ['2-3 soft Medjool dates']]])
+  // Someone's own version of that line stays as it is
+  const own = { name: 'Raw Green Buckwheat Bowl', ingredients: [{ quantity: 1, unit: 'tablespoon', ingredient: 'maple syrup', notes: 'optional' }] }
+  assert.equal(fixRecipe(own), own)
   const mine = { name: 'Horchata', ingredients: [{ quantity: 1, unit: 'cup', ingredient: 'sugar' }] }
   assert.equal(fixRecipe(mine), mine)
 })
