@@ -1,7 +1,7 @@
 // node --test recipes/rc-lines.test.js
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { readLine, options, isStep, pageIn, fewerThings } = require('./rc-lines.js')
+const { readLine, options, amountOf, isStep, pageIn, fewerThings } = require('./rc-lines.js')
 
 const read = (l) => readLine(l).map((r) => [r.line, ...r.orElse])
 const same = (l, ...want) => assert.deepEqual(read(l), want, l)
@@ -78,4 +78,26 @@ test('a kind on its own gets the rest of the name', () => {
   assert.deepEqual(options('sweet or hot paprika'), ['sweet paprika', 'hot paprika'])
   assert.deepEqual(options('chillies, pounded or blitzed'), ['chillies, pounded or blitzed'])
   assert.deepEqual(options('red or yellow onion'), ['red onion', 'yellow onion'])
+})
+
+// Julian, Dec 26: "The OR option should let each alternative carry its own quantity"
+test('each side of an "or" keeps its own amount', () => {
+  same('1-2 tablespoons maple syrup or 2-3 pitted soft Medjool dates, optional', ['1-2 tablespoons maple syrup — optional', '2-3 pitted soft Medjool dates'])
+  same('1 tbsp honey (or 2 tsp sugar)', ['1 tbsp honey', '2 tsp sugar'])
+  same('1 cup fresh or 1/2 cup dried cranberries', ['1 cup fresh cranberries', '1/2 cup dried cranberries'])
+  same('1 tbsp fresh thyme or 1 tsp dried', ['1 tbsp fresh thyme', '1 tsp dried thyme'])
+  same('3 tbsp olive oil or half a cup butter', ['3 tbsp olive oil', 'half a cup butter'])
+})
+test('amounts of a choice, in numbers or words', () => {
+  const is = (o, from, to, unit, name, size = '') => assert.deepEqual(amountOf(o), { from, to, unit, size, name }, o)
+  is('2-3 pitted soft Medjool dates', 2, 3, '', 'pitted soft Medjool dates')
+  is('1 1/2 cups cream', 1.5, 1.5, 'cups', 'cream')
+  is('1½ cups cream', 1.5, 1.5, 'cups', 'cream')
+  is('½ cup cream', 0.5, 0.5, 'cup', 'cream')
+  is('half a cup butter', 0.5, 0.5, 'cup', 'butter')
+  is('a pinch of salt', 1, 1, 'pinch', 'salt')
+  is('one 28-ounce can tomatoes', 1, 1, 'can', 'tomatoes', '(28-ounce)')
+  is('two dates', 2, 2, '', 'dates')
+  assert.deepEqual(amountOf('a splash of vinegar'), { loose: 'splash', name: 'vinegar' })
+  for (const none of ['raspberries', 'another neutral oil', 'half-and-half', 'one-pot stock', 'a good olive oil']) assert.equal(amountOf(none), null, none)
 })

@@ -54,7 +54,8 @@ const rcMoreBaseSaveEdit = saveRecipeEdit;
 saveRecipeEdit = function () { rcMoveSteps(); return rcMoreBaseSaveEdit.apply(this, arguments); };
 
 // ---------------------------- Choices, in the table before saving ----------------------------
-// Shown as written, "blueberries or raspberries", with nothing to pick (Julian, Dec 25)
+// Shown as written, "blueberries or raspberries", with nothing to pick (Julian, Dec 25). A choice with
+// its own amount goes on its own line, in both columns (Dec 27); clicking still edits the whole line.
 
 const rcWithChoices = (ing) => [ing.ingredient, ...(ing.orElse || [])].join(' or ');
 
@@ -62,8 +63,22 @@ function rcShowChoices(index) {
     const ing = pendingIngredientsForReview[index];
     const shown = document.getElementById(`ir-ingredient-display-${index}`);
     const input = document.getElementById(`ir-ingredient-input-${index}`);
-    if (!ing.orElse || !ing.orElse.length || !shown || !input) return;
+    const qty = document.getElementById(`ir-qty-display-${index}`);
+    const first = [ing.quantity != null ? formatQuantity(ing.quantity) : '', ing.unit ? spellOutUnit(ing.unit) : ''].filter(Boolean).join(' ');
+    if (qty && qty.querySelector('.rc-review-row') && first) qty.textContent = first; // the choices may have changed
+    if (!ing.orElse || !ing.orElse.length || !shown || !input || !qty) return;
     shown.textContent = input.value = rcWithChoices(ing);
+    const short = isFinite(Number(ing.quantity)) && ing.quantity ? [rcCookQty(ing.quantity), rcCookUnit(ing.unit, ing.quantity)].filter(Boolean).join(' ') : first; // "2 tbsp", like the rows under it
+    const rows = [[short, ing.ingredient]];
+    for (const o of ing.orElse) {
+        const amount = rcOptionAmount(o, 1);
+        if (amount) rows.push([amount, rcLines.amountOf(o).name]);
+        else rows[rows.length - 1][1] += ` or ${o}`;
+    }
+    if (rows.length < 2) return;
+    const lines = (k) => rows.map((r, i) => `${i ? `<span class="rc-or-line">${k ? '&nbsp;' : 'or'}</span>` : ''}<span class="rc-review-row">${escapeHtml(r[k])}</span>`).join('');
+    qty.innerHTML = lines(0);
+    shown.innerHTML = lines(1);
 }
 
 const rcMoreBaseReview = openIngredientReviewModal;
@@ -84,7 +99,11 @@ openIngredientReviewModal = function () {
 const rcMoreBaseInline = finishIngredientInlineEdit;
 finishIngredientInlineEdit = function (index, field) {
     const ing = field === 'ingredient' && pendingIngredientsForReview && pendingIngredientsForReview[index];
-    if (!ing) return rcMoreBaseInline.apply(this, arguments);
+    if (!ing) {
+        rcMoreBaseInline.apply(this, arguments);
+        if (field === 'quantity' && pendingIngredientsForReview && pendingIngredientsForReview[index]) rcShowChoices(index);
+        return;
+    }
     const before = { ingredient: ing.ingredient, orElse: ing.orElse };
     const typed = document.getElementById(`ir-ingredient-input-${index}`)?.value.trim();
     rcMoreBaseInline.apply(this, arguments);
@@ -113,8 +132,24 @@ let rcShopFewer = [];
 function rcOptionIngredient(ing, k) {
     if (!k) return ing;
     const option = ing.orElse[k - 1];
-    const [own] = /^[\d½¼¾⅓⅔⅛⅜⅝⅞]/.test(option) ? rcBaseParseRecipe(option) : [];
-    return own ? { ...ing, quantity: own.quantity, unit: own.unit, unitType: own.unitType, ingredient: own.ingredient } : { ...ing, ingredient: option };
+    const own = rcLines.amountOf(option);
+    if (!own) return { ...ing, ingredient: option };
+    // "fresh" is about the first one, not the dried one after it
+    const about = { notes: String(ing.notes || ing.preparation || '').split(', ').filter(n => !/\b(?:fresh|dried|ground|frozen|canned)\b/i.test(n)).join(', '), preparation: '', originalLine: option };
+    if (own.loose) return { ...ing, ...about, quantity: 1, unit: '', unitType: 'count', ingredient: own.name, loose: rcOptionAmount(option, 1) };
+    const [read] = rcBaseParseRecipe([own.to, own.size, own.unit, own.name].filter(Boolean).join(' '));
+    if (!read) return { ...ing, ingredient: option };
+    // "fresh tomatoes or a can of tomatoes" are two different things to buy
+    const canned = /^cans?$/i.test(own.unit) && rcNames.keyOf(read.ingredient) === rcNames.keyOf(ing.ingredient) && !/^cans?$/i.test(ing.unit || '');
+    return { ...ing, ...about, quantity: read.quantity, unit: read.unit, unitType: read.unitType, ingredient: (canned ? 'canned ' : '') + read.ingredient };
+}
+// How much of an option, when making f times the recipe: "2–3", "½ cup"
+function rcOptionAmount(option, f) {
+    const own = rcLines.amountOf(option);
+    if (!own) return '';
+    if (own.loose) return `${/^[aeiou]/.test(own.loose) ? 'an' : 'a'} ${own.loose} of`;
+    const many = [...new Set([own.from, own.to].map(n => rcCookQty(n * f)))].join('–');
+    return [many, own.size, rcCookUnit(own.unit, own.to * f)].filter(Boolean).join(' ');
 }
 const rcShopName = (raw) => { const n = rcCleanIngredientName(raw).name; return /^[A-Z][a-z]*(?:-[a-z]+)*(?: [a-z]|$)/.test(n) && !/^(?:Dijon|English|Greek|Medjool|Kalamata|Aleppo|Maras|Thai|Korean|Swiss|French|Italian|Brussels|Brazil|Worcestershire)\b/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n; };
 
@@ -131,7 +166,10 @@ function rcChoicesOf(raw) {
     const nameOf = (o) => rcNames.keyOf(rcNames.shopItems(o)[0].ingredient);
     const all = [ing, ...(ing.orElse || []).map((_, k) => rcOptionIngredient(ing, k + 1))].filter((o, i, a) => a.findIndex(x => nameOf(x) === nameOf(o)) === i);
     const names = all.map(o => rcNames.keyOf(rcNames.shopItems(o)[0].ingredient));
-    return { all, names, labels: all.map(o => rcShopName(o.ingredient).replace(/^(?:an)?other (?=\S+ \S)/, '')), set: [...new Set(names)].sort().join('|') };
+    let labels = all.map(o => rcShopName(o.ingredient).replace(/^(?:an)?other (?=\S+ \S)/, ''));
+    // Fresh or dried oregano: said as it's bought, or both buttons would read "oregano"
+    if (new Set(labels).size < labels.length) labels = all.map(o => rcShopName(rcNames.shopItems(o)[0].ingredient));
+    return { all, names, own: (ing.orElse || []).some(o => rcLines.amountOf(o)), labels, set: [...new Set(names)].sort().join('|') };
 }
 
 const RC_USUAL_KEY = 'recipeConsolidator_usualPicks'; // a copy, for when the server can't be reached
@@ -188,10 +226,12 @@ consolidateIngredients = function () {
     for (const r of real) {
         if (!chosen.has(r.id)) continue;
         lists.set(r.id, (r.ingredients || []).flatMap(ing => {
-            const { all, names, labels, set } = rcChoicesOf(ing);
+            const { all, names, labels, set, own } = rcChoicesOf(ing);
+            const times = recipeMultipliers[r.id] || 1;
+            const amounts = own ? all.map(o => (o.loose || rcNoAmount(o) ? o.loose || '' : [rcCookQty(o.quantity * times), rcCookUnit(o.unit, o.quantity * times)].filter(Boolean).join(' '))) : [];
             const pick = `${r.id}|${names.join('|')}`;
             const at = Math.max(0, names.indexOf(rcShopPicks[pick] ?? rcUsual.get(set)));
-            const use = { names, at, keep: pick in rcShopPicks, pick, set, recipe: r.name, labels };
+            const use = { names, at, keep: pick in rcShopPicks, pick, set, recipe: r.name, labels, amounts };
             rcShopUses.push(use);
             return rcNames.shopItems(all[at]).map((item, n) => ({ item, use: n ? null : use, recipe: r, name: rcNames.keyOf(item.ingredient) }));
         }));
@@ -256,9 +296,10 @@ const rcCanBuy = (label) => !RC_NOT_BOUGHT.test(label);
 function rcShopChoicesHtml(item) {
     return rcShopUses.map((u, i) => {
         if (u.names.length < 2 || u.now !== item.name) return '';
-        const options = u.labels.map((label, k) => {
+        const options = u.labels.map((name, k) => {
+            const label = [u.amounts[k], /\bcans?$/.test(u.amounts[k] || '') ? name.replace(/^canned /, '') : name].filter(Boolean).join(' '); // each has its own amount: say it
             const on = k === u.at;
-            if (!on && !rcCanBuy(label)) return `<span>or ${escapeHtml(label)}</span>`; // water: nothing to buy
+            if (!on && !rcCanBuy(name)) return `<span>or ${escapeHtml(label)}</span>`; // water: nothing to buy
             return `<button type="button" class="rc-shop-swap${on ? ' is-on' : ''}" aria-pressed="${on}" onclick="event.preventDefault(); ${on ? '' : `rcPickOption([[${i}, ${k}]])`}">${on ? '<i class="fas fa-check" aria-hidden="true"></i> ' : ''}${escapeHtml(label)}</button>`;
         });
         return `<span class="rc-shop-choice"><span>${escapeHtml(u.recipe)} can use ${u.names.length > 2 ? 'any of' : 'either'}:</span>${options.join('')}${rcMakeUsualHtml(u, i)}</span>${rcCombinesHtml(u)}`;
@@ -430,8 +471,19 @@ function rcNameHtml(name, recipe, ref) {
     return escapeHtml(name) + (where ? ` <span class="rc-in-book"><i class="fas fa-book" aria-hidden="true"></i> Recipe in ${escapeHtml(book ? where : 'the same book, ' + where)}</span>` : '');
 }
 
-function rcIngredientHtml(ing, recipe) {
-    const names = [ing.ingredient || '', ...(ing.orElse || [])];
+// One line of a recipe. When a choice has its own amount, each gets a row, so every amount
+// sits beside what it's for: "1 tbsp | honey", a small "or", then "2–3 | soft figs" (Julian, Dec 27).
+// qty: the first one's amount, already scaled; f: how many times the recipe is being made
+function rcIngredientRow(ing, recipe, f, qty) {
+    const rows = rcIngredientRows(ing, recipe, f);
+    const notes = ing.notes || ing.preparation || '';
+    return `<li${rows.length > 1 ? ' class="rc-ing-either"' : ''}>${rows.map((r, i) => `${i ? '<span class="rc-or-line">or</span>' : ''}<span class="rc-ing-row"><span class="rc-ing-qty">${escapeHtml(i ? r.amount : qty)}</span><span class="rc-ing-name">${r.html}${notes && !i ? `<small>${escapeHtml(notes)}</small>` : ''}</span></span>`).join('')}</li>`;
+}
+// → [{ amount, html }]: a choice without an amount of its own stays beside the one before it, "honey or agave"
+function rcIngredientRows(ing, recipe, f = 1) {
+    ing = rcWithOr(ing);
+    const amounts = ['', ...(ing.orElse || []).map(o => rcOptionAmount(o, f))];
+    const names = [ing.ingredient || '', ...(ing.orElse || []).map((o, i) => (amounts[i + 1] ? rcLines.amountOf(o).name : o))];
     const notes = `${ing.notes || ing.preparation || ''}`;
     const page = rcLines.pageIn(notes) || rcLines.pageIn(names.join(' '));
     const isRef = page || /(?:^|,\s*)(?:batch(?:es)?|recipes?)(?:,|$)|\brecipe (?:below|above|follows)\b/i.test(notes);
@@ -442,7 +494,13 @@ function rcIngredientHtml(ing, recipe) {
         if (at < 0) at = names.findIndex(n => /^[A-Z]\S*(?:\s+(?:[A-Z&]\S*|and|of|with|the))+$/.test(n));
         if (at < 0) at = names.length - 1;
     }
-    return '<span>' + names.map((n, i) => (i ? '<span class="rc-or"> or </span>' : '') + rcNameHtml(n, recipe, i === at ? { page } : null)).join('') + '</span>';
+    const rows = [];
+    names.forEach((n, i) => {
+        const html = rcNameHtml(n, recipe, i === at ? { page } : null);
+        if (!i || amounts[i]) rows.push({ amount: amounts[i], html });
+        else rows[rows.length - 1].html += `<span class="rc-or"> or </span>${html}`;
+    });
+    return rows.map(r => ({ ...r, html: `<span>${r.html}</span>` }));
 }
 
 let rcCameFrom = null; // { to, from }: a back link while looking at a linked recipe

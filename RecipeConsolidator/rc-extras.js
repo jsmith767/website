@@ -113,8 +113,7 @@ function rcRenderScaledIngredients() {
         const q = Number(ing.quantity);
         const qty = isFinite(q) && q > 0 && !rcNoAmount(ing) ? rcCookQty(q * f) : '';
         const unit = rcCookUnit(ing.unit, isFinite(q) ? q * f : 0);
-        const notes = ing.notes || ing.preparation || '';
-        return `<li><span class="rc-ing-qty">${escapeHtml([qty, unit].filter(Boolean).join(' '))}</span><span class="rc-ing-name">${rcIngredientHtml(ing, recipe)}${notes ? `<small>${escapeHtml(notes)}</small>` : ''}</span></li>`;
+        return rcIngredientRow(ing, recipe, f, [qty, unit].filter(Boolean).join(' '));
     }).join('');
     const inPlan = recipeMultipliers[recipe.id] || 1;
     body.innerHTML = `

@@ -110,6 +110,49 @@
         return parts;
     }
 
+    // --- a choice's own amount: "1-2 tbsp maple syrup or 2-3 dates" (Julian, Dec 26) ---
+    const COUNTED = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+    const isUnit = (w) => UNIT.test(w || '');
+    // "half a cup butter" → "1/2 cup butter", "one 28-ounce can tomatoes" → "1 (28-ounce) can tomatoes"
+    function numbered(raw) {
+        let s = clean(raw);
+        const half = s.match(/^(?:an?\s+)?half\s+(?:an?\s+|of\s+an?\s+)?(\S+)/i);
+        if (half && isUnit(half[1])) s = '1/2 ' + s.slice(half[0].length - half[1].length);
+        const w = s.match(/^([a-z]+)\s+(\S+)/i);
+        if (w) {
+            const n = COUNTED.indexOf(w[1].toLowerCase());
+            if (n > 0) s = n + s.slice(w[1].length).replace(/^\s+and\s+a\s+half\b/i, ' 1/2');
+            else if (/^an?$/i.test(w[1]) && isUnit(w[2])) s = '1' + s.slice(w[1].length);
+        }
+        return s.replace(/^(\d+)\s+(\d+(?:\.\d+)?[- ](?:ounces?|oz|grams?|g|ml|lbs?|pounds?))\.?\s+(?=(?:cans?|jars?|packages?|pkgs?|blocks?|bags?|box(?:es)?)\b)/i, '$1 ($2) ');
+    }
+    const FRACTION = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125, '⅜': 0.375, '⅝': 0.625, '⅞': 0.875 };
+    const number = (t) => { let n = 0; for (const p of String(t).replace(/([½¼¾⅓⅔⅛⅜⅝⅞])/g, ' $1').trim().split(/\s+/)) { const [a, b] = p.split('/').map(Number); n += FRACTION[p] ?? (b ? a / b : a); } return n; };
+    // → { from, to, unit, size, name }, or null when it has no amount and goes by the first one's.
+    //   "a splash of vinegar" has one no one measures: { loose: 'splash', name }
+    function amountOf(option) {
+        const loose = clean(option).match(LOOSE);
+        if (loose) return { loose: loose[1].toLowerCase(), name: clean(option).slice(loose[0].length) };
+        const lead = numbered(option).match(LEAD);
+        if (!lead || !lead[2]) return null;
+        const [from, to = from] = lead[1].split(/\s*(?:-|–|to)\s*/i).map(number);
+        let rest = lead[2];
+        const size = rest.match(/^\([^()]*\)\s*/);
+        if (size) rest = rest.slice(size[0].length);
+        const ws = words(rest);
+        const unit = ws.length > 1 && isUnit(ws[0]) ? ws.shift() : '';
+        return { from, to, unit, size: size ? size[0].trim() : '', name: ws.join(' ').replace(/^of\s+/i, '') };
+    }
+    const isState = (w) => state.test(bare(w)) || adverb.test(bare(w));
+    // "1 tsp dried" after "fresh thyme" is dried thyme
+    function wholeOption(option, first) {
+        const own = amountOf(option);
+        if (!own || !own.name || !words(own.name).every(isState)) return option;
+        const noun = words(first);
+        while (noun.length > 1 && isState(noun[0])) noun.shift();
+        return `${option} ${noun.join(' ')}`;
+    }
+
     // One line → [{ line, orElse }], where line is "amount name — notes" for the page's own parser
     function readLine(raw) {
         let s = clean(raw);
@@ -151,6 +194,15 @@
         const loose = s.match(LOOSE);
         if (loose && !amount) { note(loose[1].toLowerCase()); s = s.slice(loose[0].length); }
 
+        // "1 cup fresh or 1/2 cup dried cranberries": both are cranberries
+        const each = s.match(new RegExp(`^((?:(?:${ADVERB}|${STATE})\\s+)+)or\\s+(?=${NUM})(.+)$`, 'i'));
+        const second = each && amountOf(each[2].split(',')[0]);
+        if (second && second.name) {
+            const noun = words(second.name);
+            while (noun.length > 1 && isState(noun[0])) noun.shift();
+            if (!isState(noun[0])) s = `${each[1].trim()} ${noun.join(' ')} or ${each[2]}`;
+        }
+
         // Commas: the food is the first part that isn't only how it's prepared
         const segs = splitTop(s, /^,\s*/).filter(Boolean);
         let name = '';
@@ -190,7 +242,7 @@
         rest.forEach(note);
         after.split(/\s*;\s*/).forEach(note);
 
-        const opts = [...options(name), ...alternatives, ...extra].filter((o, i, a) => a.findIndex((x) => x.toLowerCase() === o.toLowerCase()) === i);
+        const opts = [...options(name), ...alternatives, ...extra].map((o, i, a) => (i ? wholeOption(o, a[0]) : o)).filter((o, i, a) => a.findIndex((x) => x.toLowerCase() === o.toLowerCase()) === i);
         // A choice may still carry its own prep: "walnuts or pecans chopped"
         const last = splitTail(opts[opts.length - 1]);
         if (opts.length > 1 && last) { opts[opts.length - 1] = last[0]; note(last[1]); }
@@ -232,7 +284,7 @@
         });
     }
 
-    const api = { readLine, options, isStep, pageIn, fewerThings };
+    const api = { readLine, options, amountOf, isStep, pageIn, fewerThings };
     root.rcLines = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
